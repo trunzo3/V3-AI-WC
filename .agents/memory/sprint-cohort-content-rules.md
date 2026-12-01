@@ -16,3 +16,4 @@ Rules the user set (2026-12-01):
 
 ## Change log
 - 2026-12-01: Get ready (CRM paragraph in the "connected" poll details), Set the daily routine (copy box moved the time to the end, new step 2, new insight callout), Homework → "Optional: the missing-detail test" (title + intro), Before Week 3 ("Your deal list." body).
+- 2026-12-01: checked for leftover "Agent Workshop" text; none was found in participant-facing content. Renamed group "After the Workshop" → "After the Sprint"; Closing survey `recommend` question "this workshop" → "this Sprint" (0 responses at the time). The four agent-workshop-*.mjs scripts were left unchanged at the user's request.
