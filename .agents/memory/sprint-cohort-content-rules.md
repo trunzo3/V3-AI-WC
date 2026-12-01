@@ -1,0 +1,18 @@
+---
+name: Sprint cohort content-update rules
+description: Standing rules (from the user) for editing the live AI Sales Agent Sprint cohort's content, plus a log of what changed
+---
+The Sprint cohort on production is id 2878, named "AI Sales Agent Sprint" (code AGENT53). It was formerly "Agent Workshop"; the scripts/agent-workshop-*.mjs scripts still look it up by that old name and carry old copy, so never run or reuse them.
+
+Rules the user set (2026-12-01):
+- Change content via the admin API only. Always dry run first and show before/after per section. Write only after the user types APPLY.
+- Never touch another cohort, or any section shared with another cohort.
+- If a section to change already has form or poll responses: stop, report the section and the response count, and write nothing.
+- Match sections by their current titles from the live API. Admins rename titles in the app, so script titles are stale.
+- Copy boxes (prompt blocks): the spot where the participant pastes or types goes at the END of the box. Never put [brackets] mid-sentence.
+- After writing: read back, confirm it matches the dry run, and add a line to the change log below.
+
+**Why:** the user asked; admin-panel edits must survive, and participants' answers must never be put at risk.
+
+## Change log
+- 2026-12-01: Get ready (CRM paragraph in the "connected" poll details), Set the daily routine (copy box moved the time to the end, new step 2, new insight callout), Homework → "Optional: the missing-detail test" (title + intro), Before Week 3 ("Your deal list." body).
