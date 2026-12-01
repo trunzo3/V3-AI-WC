@@ -70,3 +70,17 @@ mtime_ms = 1795033146817
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/3e45eadb-ea16-4de6-bd33-cc5f0005fa47/85e286c0-e32d-40fe-8d93-d6a7874e893f"
 storage_version_token = "1795033169782211"
 content_type = "text/html"
+
+[[outputs]]
+id = "8kZORVv9SpFbjSZGbW05J"
+uri = "file://exports/sprint-content-20261201.md"
+type = "text"
+title = "AI Sales Agent Sprint — live content export"
+description = "Snapshot of cohort 2878's live content: settings, 6 groups, 39 sections, every block."
+logical_id = "a9a8cfc0-0c9b-431f-9314-d8693d02bf96"
+content_hash = "sha256:1423d1c0a85e722b4df19f2bdb84ef936ab6857fe6115c78e6a4c4a01a3cbf0b"
+size = 34018
+mtime_ms = 1796149507480
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/a9a8cfc0-0c9b-431f-9314-d8693d02bf96/892472d7-fc2e-4bd2-bcc4-4eacb2f3981a"
+storage_version_token = "1796149585216876"
+content_type = "text/markdown"
