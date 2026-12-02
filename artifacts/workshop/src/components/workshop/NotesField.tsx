@@ -1,9 +1,12 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useAutoSave } from "@/hooks/use-auto-save";
 import { useLiveValues } from "@/hooks/use-live-values";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
+
+/** Auto-grow stops here (about 25 lines); past it the box scrolls. Participants can still drag it taller. */
+const MAX_AUTO_HEIGHT_PX = 520;
 
 interface NotesFieldProps {
   sectionId: string;
@@ -31,6 +34,50 @@ export function NotesField({ sectionId, fieldKey, label, placeholder, helpText, 
     reportValue?.(fieldKey, value);
   }, [value, fieldKey, onValueChange, reportValue]);
 
+  // Auto-height for the multi-line box. The height is set from code (not a CSS
+  // max-height) so the drag handle can still go past MAX_AUTO_HEIGHT_PX. Once
+  // the participant drags the box, we stop resizing it for the rest of the visit.
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const autoHeight = useRef<number | null>(null); // last height we set
+  const autoWidth = useRef(0); // width at that time (rewrapping needs a re-fit)
+  const userSized = useRef(false);
+
+  const fitToContent = useCallback(() => {
+    const el = textareaRef.current;
+    // Skip while hidden (e.g. a collapsed section): there's nothing to measure.
+    if (!el || userSized.current || el.clientWidth === 0) return;
+    // Shrinking to "auto" for a moment can shorten the page, so keep the scroll position.
+    const scrollY = window.scrollY;
+    el.style.height = "auto";
+    const border = el.offsetHeight - el.clientHeight;
+    el.style.height = `${Math.min(el.scrollHeight + border, MAX_AUTO_HEIGHT_PX)}px`;
+    autoHeight.current = el.offsetHeight; // includes any CSS min-height
+    autoWidth.current = el.offsetWidth;
+    if (window.scrollY !== scrollY) window.scrollTo({ top: scrollY });
+  }, []);
+
+  // When the page loads, when a saved value arrives, and on every keystroke.
+  useLayoutEffect(() => {
+    if (multiline) fitToContent();
+  }, [value, multiline, fitToContent]);
+
+  // Size changes we didn't make: a width change (window resize, or the box
+  // becoming visible) means fit again; a height change means the participant dragged it.
+  useEffect(() => {
+    const el = textareaRef.current;
+    if (!multiline || !el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (userSized.current || el.clientWidth === 0) return;
+      if (autoHeight.current === null || el.offsetWidth !== autoWidth.current) {
+        fitToContent();
+      } else if (Math.abs(el.offsetHeight - autoHeight.current) > 1) {
+        userSized.current = true;
+      }
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [multiline, fitToContent]);
+
   return (
     <div className={`space-y-2 ${className}`}>
       {label && (
@@ -48,6 +95,7 @@ export function NotesField({ sectionId, fieldKey, label, placeholder, helpText, 
       )}
       {multiline ? (
         <Textarea
+          ref={textareaRef}
           id={fieldKey}
           value={value}
           onChange={(e) => setValue(e.target.value)}
