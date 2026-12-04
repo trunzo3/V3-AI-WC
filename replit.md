@@ -121,6 +121,15 @@ Two surface areas:
     in place of the legacy "VESTIBULE" / "Cohort: CODE" label.
   - Tool Safari upload uses a styled "Upload PDF Guide" button that triggers
     a hidden native file input.
+  - Tool Safari tab → Cohort lineup has an "Include Tool Safari in this
+    cohort" switch (`ToolSafariIncludeSwitch.tsx`, `GET/PUT
+    /api/admin/cohorts/:cohortId/tool-safari` `{included}`). Only the row with
+    section_id exactly `tool-safari` counts (alias `__copyN` rows untouched).
+    ON: un-hide the existing row (nothing else changes) or create one at the
+    bottom of the first group (level 1, code SAFARI, active); no groups → 409
+    "Add a group in the Sections tab first." OFF: visible=false, never
+    deleted. Admin-only; nothing in the seed calls it. This is the only way to
+    add Tool Safari to a cohort (it's blocked from Make editable).
   - Every section row on the Sections tab has a paperclip button that opens
     `components/admin/SectionFilesDialog.tsx` (generalized from
     SafariFilesDialog; keyed by `sectionId` only) to upload/list/delete files

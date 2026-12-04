@@ -1070,6 +1070,41 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /admin/cohorts/{cohortId}/tool-safari:
+    parameters:
+      - $ref: "#/components/parameters/CohortId"
+    get:
+      operationId: adminGetCohortToolSafari
+      tags: [admin-safari]
+      summary: Whether Tool Safari is included (visible) in a cohort
+      responses:
+        "200":
+          description: Tool Safari state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminCohortToolSafariResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      operationId: adminSetCohortToolSafari
+      tags: [admin-safari]
+      summary: Include or hide Tool Safari in a cohort (never deletes the row)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminCohortToolSafariUpdateRequest" }
+      responses:
+        "200":
+          description: Tool Safari state after the change
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminCohortToolSafariResponse" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /admin/llm-tools:
     get:
       operationId: adminListLlmTools
@@ -2458,6 +2493,33 @@ components:
           type: integer
           nullable: true
         sectionCount: { type: integer }
+
+    AdminCohortToolSafariRow:
+      type: object
+      required: [id, groupId, sortOrder, visible, code, codeActive]
+      properties:
+        id: { type: integer }
+        groupId: { type: [integer, "null"] }
+        sortOrder: { type: integer }
+        visible: { type: boolean }
+        code: { type: [string, "null"] }
+        codeActive: { type: boolean }
+
+    AdminCohortToolSafariResponse:
+      type: object
+      required: [included, row]
+      properties:
+        included: { type: boolean }
+        row:
+          oneOf:
+            - $ref: "#/components/schemas/AdminCohortToolSafariRow"
+            - type: "null"
+
+    AdminCohortToolSafariUpdateRequest:
+      type: object
+      required: [included]
+      properties:
+        included: { type: boolean }
 
     AdminCohortGroupsResponse:
       type: object

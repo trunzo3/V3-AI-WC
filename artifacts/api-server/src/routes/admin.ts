@@ -1229,6 +1229,132 @@ router.delete("/admin/cohorts/:cohortId/groups/:groupId", requireAdmin, async (r
   res.json({ success: true });
 });
 
+// ----- Per-cohort Tool Safari switch --------------------------------------
+// Tool Safari is a built-in (can't go through the Section library), so this is
+// the one way to add it to a cohort. Only the row whose section_id is exactly
+// "tool-safari" counts; alias rows ("tool-safari__copy1") are never touched.
+// Turning it off only hides the row, so notes, unlocks, position and code
+// survive and turning it back on restores it exactly. Admin-only: nothing in
+// the seed or any sync calls this.
+
+const TOOL_SAFARI_ID = "tool-safari";
+const toolSafariUpdateSchema = z.object({ included: z.boolean() });
+
+async function findToolSafariRow(cohortId: number) {
+  const [row] = await db
+    .select()
+    .from(cohortSectionsTable)
+    .where(and(eq(cohortSectionsTable.cohortId, cohortId), eq(cohortSectionsTable.sectionId, TOOL_SAFARI_ID)))
+    .limit(1);
+  return row ?? null;
+}
+
+function toolSafariOut(row: typeof cohortSectionsTable.$inferSelect | null) {
+  return {
+    included: row?.visible === true,
+    row: row
+      ? {
+          id: row.id,
+          groupId: row.groupId,
+          sortOrder: row.sortOrder,
+          visible: row.visible,
+          code: row.code,
+          codeActive: row.codeActive,
+        }
+      : null,
+  };
+}
+
+router.get("/admin/cohorts/:cohortId/tool-safari", requireAdmin, async (req, res) => {
+  const cohortId = Number(req.params.cohortId);
+  if (!Number.isInteger(cohortId)) {
+    res.status(400).json({ error: "Invalid cohort id." });
+    return;
+  }
+  if (!(await loadConvertedCohort(cohortId))) {
+    res.status(404).json({ error: "Cohort not found." });
+    return;
+  }
+  res.set("Cache-Control", "no-store");
+  res.json(toolSafariOut(await findToolSafariRow(cohortId)));
+});
+
+router.put("/admin/cohorts/:cohortId/tool-safari", requireAdmin, async (req, res) => {
+  const cohortId = Number(req.params.cohortId);
+  if (!Number.isInteger(cohortId)) {
+    res.status(400).json({ error: "Invalid cohort id." });
+    return;
+  }
+  const parsed = toolSafariUpdateSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: "included (true or false) is required." });
+    return;
+  }
+  const cohort = await loadConvertedCohort(cohortId);
+  if (!cohort) {
+    res.status(404).json({ error: "Cohort not found." });
+    return;
+  }
+  res.set("Cache-Control", "no-store");
+  const existing = await findToolSafariRow(cohortId);
+
+  if (existing) {
+    // Only the visible flag changes; position, group, level, code stay.
+    if (existing.visible !== parsed.data.included) {
+      const [updated] = await db
+        .update(cohortSectionsTable)
+        .set({ visible: parsed.data.included })
+        .where(eq(cohortSectionsTable.id, existing.id))
+        .returning();
+      res.json(toolSafariOut(updated ?? null));
+      return;
+    }
+    res.json(toolSafariOut(existing));
+    return;
+  }
+
+  // No row yet: turning off is a no-op; turning on creates one.
+  if (!parsed.data.included) {
+    res.json(toolSafariOut(null));
+    return;
+  }
+  if (!isCohortConverted(cohort)) {
+    res.status(409).json({ error: "This cohort has not been converted to groups yet." });
+    return;
+  }
+  const [firstGroup] = await db
+    .select()
+    .from(cohortGroupsTable)
+    .where(eq(cohortGroupsTable.cohortId, cohortId))
+    .orderBy(asc(cohortGroupsTable.sortOrder), asc(cohortGroupsTable.id))
+    .limit(1);
+  if (!firstGroup) {
+    res.status(409).json({ error: "Add a group in the Sections tab first." });
+    return;
+  }
+  const [{ maxSort }] = await db
+    .select({ maxSort: sql<number>`coalesce(max(${cohortSectionsTable.sortOrder}), 0)::int` })
+    .from(cohortSectionsTable)
+    .where(and(eq(cohortSectionsTable.cohortId, cohortId), eq(cohortSectionsTable.groupId, firstGroup.id)));
+  const [created] = await db
+    .insert(cohortSectionsTable)
+    .values({
+      cohortId,
+      sectionId: TOOL_SAFARI_ID,
+      level: 1,
+      groupId: firstGroup.id,
+      sortOrder: maxSort + 1,
+      displayName: null,
+      visible: true,
+      code: "SAFARI",
+      codeActive: true,
+    })
+    // A concurrent click may have inserted it already (unique cohort+section).
+    .onConflictDoNothing()
+    .returning();
+  res.json(toolSafariOut(created ?? (await findToolSafariRow(cohortId))));
+});
+
 // ----- Library topics -----------------------------------------------------
 
 async function listTopicsWithCounts() {

@@ -2760,6 +2760,54 @@ export const AdminBulkUpdateCohortSafariTabsResponse = zod.object({
 });
 
 /**
+ * @summary Whether Tool Safari is included (visible) in a cohort
+ */
+export const AdminGetCohortToolSafariParams = zod.object({
+  cohortId: zod.coerce.number().describe("Numeric cohort id"),
+});
+
+export const AdminGetCohortToolSafariResponse = zod.object({
+  included: zod.boolean(),
+  row: zod.union([
+    zod.object({
+      id: zod.number(),
+      groupId: zod.number().nullable(),
+      sortOrder: zod.number(),
+      visible: zod.boolean(),
+      code: zod.string().nullable(),
+      codeActive: zod.boolean(),
+    }),
+    zod.null(),
+  ]),
+});
+
+/**
+ * @summary Include or hide Tool Safari in a cohort (never deletes the row)
+ */
+export const AdminSetCohortToolSafariParams = zod.object({
+  cohortId: zod.coerce.number().describe("Numeric cohort id"),
+});
+
+export const AdminSetCohortToolSafariBody = zod.object({
+  included: zod.boolean(),
+});
+
+export const AdminSetCohortToolSafariResponse = zod.object({
+  included: zod.boolean(),
+  row: zod.union([
+    zod.object({
+      id: zod.number(),
+      groupId: zod.number().nullable(),
+      sortOrder: zod.number(),
+      visible: zod.boolean(),
+      code: zod.string().nullable(),
+      codeActive: zod.boolean(),
+    }),
+    zod.null(),
+  ]),
+});
+
+/**
  * @summary List all LLM tools (including inactive)
  */
 export const AdminListLlmToolsResponse = zod.object({

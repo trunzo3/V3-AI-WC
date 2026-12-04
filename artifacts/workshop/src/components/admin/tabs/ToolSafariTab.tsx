@@ -1,5 +1,6 @@
 import { SafariLibraryTab } from "./SafariLibraryTab";
 import { SafariLineupTab } from "./SafariLineupTab";
+import { ToolSafariIncludeSwitch } from "./ToolSafariIncludeSwitch";
 
 interface Props {
   cohortId: number | null;
@@ -33,7 +34,10 @@ export function ToolSafariTab({ cohortId, cohortLabel }: Props) {
           </p>
         </div>
         {cohortId != null ? (
-          <SafariLineupTab cohortId={cohortId} />
+          <>
+            <ToolSafariIncludeSwitch cohortId={cohortId} />
+            <SafariLineupTab cohortId={cohortId} />
+          </>
         ) : (
           <div className="rounded-md border border-dashed p-6 text-sm text-muted-foreground">
             Pick a cohort from the switcher above to manage its safari lineup.

@@ -40,6 +40,8 @@ import type {
   AdminCohortSafariTabsResponse,
   AdminCohortSectionInput,
   AdminCohortSectionsResponse,
+  AdminCohortToolSafariResponse,
+  AdminCohortToolSafariUpdateRequest,
   AdminCohortUpdateRequest,
   AdminFeedbackCategoryCreateRequest,
   AdminFeedbackCategoryResponse,
@@ -5372,6 +5374,209 @@ export const useAdminBulkUpdateCohortSafariTabs = <
   return useMutation(
     getAdminBulkUpdateCohortSafariTabsMutationOptions(options),
   );
+};
+
+/**
+ * @summary Whether Tool Safari is included (visible) in a cohort
+ */
+export const getAdminGetCohortToolSafariUrl = (cohortId: number) => {
+  return `/api/admin/cohorts/${cohortId}/tool-safari`;
+};
+
+export const adminGetCohortToolSafari = async (
+  cohortId: number,
+  options?: RequestInit,
+): Promise<AdminCohortToolSafariResponse> => {
+  return customFetch<AdminCohortToolSafariResponse>(
+    getAdminGetCohortToolSafariUrl(cohortId),
+    {
+      ...options,
+      method: "GET",
+    },
+  );
+};
+
+export const getAdminGetCohortToolSafariQueryKey = (cohortId: number) => {
+  return [`/api/admin/cohorts/${cohortId}/tool-safari`] as const;
+};
+
+export const getAdminGetCohortToolSafariQueryOptions = <
+  TData = Awaited<ReturnType<typeof adminGetCohortToolSafari>>,
+  TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+>(
+  cohortId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof adminGetCohortToolSafari>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getAdminGetCohortToolSafariQueryKey(cohortId);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof adminGetCohortToolSafari>>
+  > = ({ signal }) =>
+    adminGetCohortToolSafari(cohortId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!cohortId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof adminGetCohortToolSafari>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type AdminGetCohortToolSafariQueryResult = NonNullable<
+  Awaited<ReturnType<typeof adminGetCohortToolSafari>>
+>;
+export type AdminGetCohortToolSafariQueryError = ErrorType<
+  UnauthorizedResponse | NotFoundResponse
+>;
+
+/**
+ * @summary Whether Tool Safari is included (visible) in a cohort
+ */
+
+export function useAdminGetCohortToolSafari<
+  TData = Awaited<ReturnType<typeof adminGetCohortToolSafari>>,
+  TError = ErrorType<UnauthorizedResponse | NotFoundResponse>,
+>(
+  cohortId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof adminGetCohortToolSafari>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getAdminGetCohortToolSafariQueryOptions(
+    cohortId,
+    options,
+  );
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Include or hide Tool Safari in a cohort (never deletes the row)
+ */
+export const getAdminSetCohortToolSafariUrl = (cohortId: number) => {
+  return `/api/admin/cohorts/${cohortId}/tool-safari`;
+};
+
+export const adminSetCohortToolSafari = async (
+  cohortId: number,
+  adminCohortToolSafariUpdateRequest: AdminCohortToolSafariUpdateRequest,
+  options?: RequestInit,
+): Promise<AdminCohortToolSafariResponse> => {
+  return customFetch<AdminCohortToolSafariResponse>(
+    getAdminSetCohortToolSafariUrl(cohortId),
+    {
+      ...options,
+      method: "PUT",
+      headers: { "Content-Type": "application/json", ...options?.headers },
+      body: JSON.stringify(adminCohortToolSafariUpdateRequest),
+    },
+  );
+};
+
+export const getAdminSetCohortToolSafariMutationOptions = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ConflictResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSetCohortToolSafari>>,
+    TError,
+    { cohortId: number; data: BodyType<AdminCohortToolSafariUpdateRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof adminSetCohortToolSafari>>,
+  TError,
+  { cohortId: number; data: BodyType<AdminCohortToolSafariUpdateRequest> },
+  TContext
+> => {
+  const mutationKey = ["adminSetCohortToolSafari"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof adminSetCohortToolSafari>>,
+    { cohortId: number; data: BodyType<AdminCohortToolSafariUpdateRequest> }
+  > = (props) => {
+    const { cohortId, data } = props ?? {};
+
+    return adminSetCohortToolSafari(cohortId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type AdminSetCohortToolSafariMutationResult = NonNullable<
+  Awaited<ReturnType<typeof adminSetCohortToolSafari>>
+>;
+export type AdminSetCohortToolSafariMutationBody =
+  BodyType<AdminCohortToolSafariUpdateRequest>;
+export type AdminSetCohortToolSafariMutationError = ErrorType<
+  | BadRequestResponse
+  | UnauthorizedResponse
+  | NotFoundResponse
+  | ConflictResponse
+>;
+
+/**
+ * @summary Include or hide Tool Safari in a cohort (never deletes the row)
+ */
+export const useAdminSetCohortToolSafari = <
+  TError = ErrorType<
+    | BadRequestResponse
+    | UnauthorizedResponse
+    | NotFoundResponse
+    | ConflictResponse
+  >,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof adminSetCohortToolSafari>>,
+    TError,
+    { cohortId: number; data: BodyType<AdminCohortToolSafariUpdateRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof adminSetCohortToolSafari>>,
+  TError,
+  { cohortId: number; data: BodyType<AdminCohortToolSafariUpdateRequest> },
+  TContext
+> => {
+  return useMutation(getAdminSetCohortToolSafariMutationOptions(options));
 };
 
 /**

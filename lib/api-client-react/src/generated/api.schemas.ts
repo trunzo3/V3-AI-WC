@@ -865,6 +865,26 @@ export interface AdminCohortSectionsResponse {
   groupsConverted: boolean;
 }
 
+export interface AdminCohortToolSafariRow {
+  id: number;
+  /** @nullable */
+  groupId: number | null;
+  sortOrder: number;
+  visible: boolean;
+  /** @nullable */
+  code: string | null;
+  codeActive: boolean;
+}
+
+export interface AdminCohortToolSafariResponse {
+  included: boolean;
+  row: AdminCohortToolSafariRow | null;
+}
+
+export interface AdminCohortToolSafariUpdateRequest {
+  included: boolean;
+}
+
 export interface AdminCohortGroupsResponse {
   groups: AdminCohortGroup[];
   groupsConverted: boolean;
