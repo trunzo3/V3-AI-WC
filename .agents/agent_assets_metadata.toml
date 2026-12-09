@@ -84,3 +84,17 @@ mtime_ms = 1796149507480
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/a9a8cfc0-0c9b-431f-9314-d8693d02bf96/892472d7-fc2e-4bd2-bcc4-4eacb2f3981a"
 storage_version_token = "1796149585216876"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "B6tw_GxwfbmzB84tlu_NT"
+uri = "file://exports/agent75-preview.md"
+type = "text"
+title = "AGENT75 dry run preview"
+description = "Parts A–D: library deletions, shared sections, all 14 AGENT75 sections block by block, questions, and the 38 screenshot placeholders."
+logical_id = "e7158c7b-177d-430e-ae07-4fee89343c6d"
+content_hash = "sha256:21135d3a6003ee091b8ce05761dc82a07b72c85c80285fdb77853718649723a0"
+size = 28692
+mtime_ms = 1796856482756
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/e7158c7b-177d-430e-ae07-4fee89343c6d/3affcc50-9e3c-43ea-8fa1-0ef5e0d10448"
+storage_version_token = "1796856487179397"
+content_type = "text/markdown"
