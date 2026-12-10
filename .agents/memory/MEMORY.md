@@ -17,3 +17,4 @@
 - [Groups conversion & verification](groups-conversion-verification.md) — snapshot before / compare after on dev then prod; delete test participants before compare; legacy level columns frozen but still written.
 - [Sprint cohort content rules](sprint-cohort-content-rules.md) — live cohort 2878 "AI Sales Agent Sprint": dry run → APPLY, stop if responses exist, end-of-box paste spots; change log.
 - [Stale frontend after publish](prod-stale-frontend.md) — prod index.html is heuristically cached; old JS + new API right after a publish looks like a UI bug. Hard refresh first.
+- [Sprint pilot cohorts](sprint-cohort-content-rules.md) — AGENT75 (cohort 2880) is the live Sprint pilot cohort, built from scratch Dec 10, 2026; AGENT53 (2878) is the fallback.

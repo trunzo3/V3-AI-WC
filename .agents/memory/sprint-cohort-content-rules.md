@@ -14,6 +14,10 @@ Rules the user set (2026-12-01):
 
 **Why:** the user asked; admin-panel edits must survive, and participants' answers must never be put at risk.
 
+## Live vs fallback (2026-12-10)
+AGENT75 (prod cohort 2880, "AI Sales Agent Sprint (AGENT75)") is the LIVE cohort for the Sprint pilot. It was built from scratch on Dec 10, 2026: 18 new library sections in one open group, "Week 1 — Morning Brief". AGENT53 (2878) is the fallback; don't change it unless asked. The Week 2–4 and After the Sprint library sections were deleted that day.
+**Why:** the user asked.
+
 ## Change log
 - 2026-12-01: Get ready (CRM paragraph in the "connected" poll details), Set the daily routine (copy box moved the time to the end, new step 2, new insight callout), Homework → "Optional: the missing-detail test" (title + intro), Before Week 3 ("Your deal list." body).
 - 2026-12-01: checked for leftover "Agent Workshop" text; none was found in participant-facing content. Renamed group "After the Workshop" → "After the Sprint"; Closing survey `recommend` question "this workshop" → "this Sprint" (0 responses at the time). The four agent-workshop-*.mjs scripts were left unchanged at the user's request.
