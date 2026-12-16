@@ -2,7 +2,7 @@
 name: Sprint cohort content-update rules
 description: Standing rules (from the user) for editing the live AI Sales Agent Sprint cohort's content, plus a log of what changed
 ---
-The Sprint cohort on production is id 2878, named "AI Sales Agent Sprint" (code AGENT53). It was formerly "Agent Workshop"; the scripts/agent-workshop-*.mjs scripts still look it up by that old name and carry old copy, so never run or reuse them.
+The original Sprint cohort was AGENT53 (2878), formerly "Agent Workshop"; the scripts/agent-workshop-*.mjs scripts still look it up by that old name and carry old copy, so never run or reuse them.
 
 Rules the user set (2026-12-01):
 - Change content via the admin API only. Always dry run first and show before/after per section. Write only after the user types APPLY.
@@ -19,6 +19,7 @@ AGENT75 (prod cohort 2880, "AI Sales Agent Sprint (AGENT75)") is the LIVE cohort
 **Why:** the user asked.
 
 ## Change log
+- 2026-12-16: AGENT75 Week 2 uses Week2_Walkthrough_Steps_V20261216A.md. Distinguish the open Client Management group from the existing locked Week 2 Readiness Check. AGENT53 was absent from production (2878 returned 404); do not assume the fallback is available.
 - 2026-12-01: Get ready (CRM paragraph in the "connected" poll details), Set the daily routine (copy box moved the time to the end, new step 2, new insight callout), Homework → "Optional: the missing-detail test" (title + intro), Before Week 3 ("Your deal list." body).
 - 2026-12-01: checked for leftover "Agent Workshop" text; none was found in participant-facing content. Renamed group "After the Workshop" → "After the Sprint"; Closing survey `recommend` question "this workshop" → "this Sprint" (0 responses at the time). The four agent-workshop-*.mjs scripts were left unchanged at the user's request.
 - 2026-12-01: Get ready, poll question 3 (`connected`): title now "Connect your work calendar, work email and CRM."; details now = Leader Approval paragraph first, then one Connect apps paragraph (CRM + read-only access). Intro left as is; user will add a pointer to "Your context interview" after moving it into Before Week 1.

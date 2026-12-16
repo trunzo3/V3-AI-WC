@@ -15,6 +15,7 @@
 - [Cohort layout scripts](cohort-layout-scripts.md) — resolve layout rows from the target cohort's own Level 4 rows by title, never hardcode built-in ids; prod cohorts may carry made-editable copies.
 - [Level 4 library-only rule](level4-library-only.md) — seed never adds sections to existing cohorts; starting set excludes Level 4 built-ins; cleanup script in scripts/.
 - [Groups conversion & verification](groups-conversion-verification.md) — snapshot before / compare after on dev then prod; delete test participants before compare; legacy level columns frozen but still written.
-- [Sprint cohort content rules](sprint-cohort-content-rules.md) — live cohort 2878 "AI Sales Agent Sprint": dry run → APPLY, stop if responses exist, end-of-box paste spots; change log.
+- [Sprint cohort content rules](sprint-cohort-content-rules.md) — protect responses and keep paste spots at the end of copy boxes.
 - [Stale frontend after publish](prod-stale-frontend.md) — prod index.html is heuristically cached; old JS + new API right after a publish looks like a UI bug. Hard refresh first.
-- [Sprint pilot cohorts](sprint-cohort-content-rules.md) — AGENT75 (cohort 2880) is the live Sprint pilot cohort, built from scratch Dec 10, 2026; AGENT53 (2878) is the fallback.
+- [Sprint pilot cohorts](sprint-cohort-content-rules.md) — AGENT75 (2880) is the live pilot built Dec 10, 2026; former fallback AGENT53 was absent Dec 16.
+- [Sprint Week 2](sprint-cohort-content-rules.md) — Week 2 was added to AGENT75 on Dec 16, 2026, built from Week2_Walkthrough_Steps_V20261216A.md.
