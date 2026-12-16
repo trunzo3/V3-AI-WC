@@ -18,6 +18,10 @@ Rules the user set (2026-12-01):
 AGENT75 (prod cohort 2880, "AI Sales Agent Sprint (AGENT75)") is the LIVE cohort for the Sprint pilot. It was built from scratch on Dec 10, 2026: 18 new library sections in one open group, "Week 1 — Morning Brief". AGENT53 (2878) is the fallback; don't change it unless asked. The Week 2–4 and After the Sprint library sections were deleted that day.
 **Why:** the user asked.
 
+## Cohort message updates
+When editing the facilitator message through the live admin API, send the current home message with it and read both back.
+**Why:** On 2026-12-16 an omitted home message was cleared by the live API, not preserved. The original was restored from the snapshot.
+
 ## Change log
 - 2026-12-16: AGENT75 Week 2 uses Week2_Walkthrough_Steps_V20261216A.md. Distinguish the open Client Management group from the existing locked Week 2 Readiness Check. AGENT53 was absent from production (2878 returned 404); do not assume the fallback is available.
 - 2026-12-01: Get ready (CRM paragraph in the "connected" poll details), Set the daily routine (copy box moved the time to the end, new step 2, new insight callout), Homework → "Optional: the missing-detail test" (title + intro), Before Week 3 ("Your deal list." body).
