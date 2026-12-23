@@ -32,9 +32,9 @@ export const VARIANT_SECTIONS: VariantSection[] = [
     slots: [
       {
         blockKey: "prompt",
-        label: "Prompt to copy",
+        label: "Copy box",
         description:
-          "The prompt block participants paste into their LLM. Plain text; preserves line breaks.",
+          "The copy box participants paste into their LLM. Plain text; preserves line breaks.",
         defaultContent: VERIFY_PROMPT_DEFAULT,
         multiline: true,
       },

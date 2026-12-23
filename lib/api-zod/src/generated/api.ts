@@ -1938,6 +1938,11 @@ export const adminCreateGenericSectionBodyContentBlocksItemQuestionsItemDetailsM
 export const adminCreateGenericSectionBodyContentBlocksItemQuestionsItemChoicesMin = 2;
 
 export const AdminCreateGenericSectionBody = zod.object({
+  reviewChanges: zod.boolean().optional(),
+  originalPositions: zod.array(zod.number()).optional(),
+  confirmedWarnings: zod.array(zod.string()).optional(),
+  restoreVersion: zod.number().optional(),
+  expectedUpdate: zod.string().optional(),
   title: zod.string().min(1),
   contentBlocks: zod
     .array(
@@ -2293,6 +2298,344 @@ export const AdminGetGenericSectionPollResponseCountsResponse = zod.object({
     .describe("blockIndex (as string) -> number of submissions."),
 });
 
+export const GetSectionEditorParams = zod.object({
+  id: zod.coerce.number().describe("Numeric id"),
+});
+
+export const getSectionEditorResponseVersionsItemSnapshotContentBlocksItemQuestionsItemDetailsMax = 10000;
+
+export const getSectionEditorResponseVersionsItemSnapshotContentBlocksItemQuestionsItemChoicesMin = 2;
+
+export const GetSectionEditorResponse = zod.object({
+  counts: zod.array(zod.number()),
+  fileIds: zod.array(zod.number()),
+  versions: zod.array(
+    zod.object({
+      id: zod.number(),
+      savedAt: zod.string(),
+      snapshot: zod.object({
+        id: zod.number(),
+        title: zod.string(),
+        slug: zod.string().nullish(),
+        contentBlocks: zod.array(
+          zod
+            .object({
+              type: zod.enum([
+                "text",
+                "prompt",
+                "callout",
+                "cards",
+                "steps",
+                "link",
+                "field",
+                "form",
+                "download",
+                "recap",
+                "image",
+                "poll",
+                "guide",
+              ]),
+              module: zod
+                .record(zod.string(), zod.unknown())
+                .optional()
+                .describe(
+                  "For guide blocks - one authored guide module, stored unchanged.",
+                ),
+              files: zod
+                .record(zod.string(), zod.number())
+                .optional()
+                .describe(
+                  "For guide blocks - authored image path to section file id.",
+                ),
+              placements: zod
+                .array(
+                  zod.object({
+                    step: zod.string(),
+                    shot: zod.string(),
+                    spot: zod
+                      .enum(["after", "above", "below", "link", "fallback"])
+                      .describe(
+                        "after = after the instruction sentence ending with `text`; above\/below = next to the copy box labeled `text`; link = under the link labeled `text`; fallback = under the fallback text.\n",
+                      ),
+                    text: zod.string().optional(),
+                    panel: zod
+                      .string()
+                      .optional()
+                      .describe(
+                        "Label of the collapsed panel that holds the screenshot.",
+                      ),
+                  }),
+                )
+                .optional()
+                .describe(
+                  "For guide blocks - where each screenshot sits in its step.",
+                ),
+              shotTitles: zod
+                .record(zod.string(), zod.string())
+                .optional()
+                .describe("For guide blocks - screenshot id to title."),
+              options: zod
+                .record(zod.string(), zod.unknown())
+                .optional()
+                .describe(
+                  "For guide blocks - per-step display options written by the import.",
+                ),
+              content: zod.string().optional(),
+              label: zod.string().optional(),
+              buttonLabel: zod.string().optional(),
+              variant: zod
+                .enum(["stop", "insight", "rule", "quote"])
+                .optional(),
+              title: zod.string().optional(),
+              columns: zod
+                .union([zod.literal(1), zod.literal(2), zod.literal(3)])
+                .optional(),
+              cards: zod
+                .array(
+                  zod.object({
+                    title: zod.string(),
+                    body: zod.string(),
+                  }),
+                )
+                .optional(),
+              ordered: zod.boolean().optional(),
+              items: zod
+                .array(
+                  zod.object({
+                    title: zod.string(),
+                    body: zod.string(),
+                  }),
+                )
+                .optional(),
+              url: zod.string().optional(),
+              style: zod.enum(["button", "text"]).optional(),
+              fieldKey: zod.string().optional(),
+              placeholder: zod.string().optional(),
+              helpText: zod
+                .string()
+                .optional()
+                .describe(
+                  "Optional rich-text help shown between the field's label and its input. Sanitized server-side like text block content.\n",
+                ),
+              heading: zod
+                .string()
+                .optional()
+                .describe(
+                  "Card layout only - bold heading shown under the label pill.",
+                ),
+              multiline: zod.boolean().optional(),
+              prefill: zod
+                .string()
+                .optional()
+                .describe(
+                  "For field blocks: the field's starting text. May contain {{sectionId:fieldKey}} placeholders resolved to the participant's own saved answers. The participant can edit the result; edits save to this field normally.\n",
+                ),
+              copyStyle: zod.enum(["labeled", "joined"]).optional(),
+              fields: zod
+                .array(
+                  zod.object({
+                    fieldKey: zod.string(),
+                    label: zod.string(),
+                    placeholder: zod.string().optional(),
+                    helpText: zod
+                      .string()
+                      .optional()
+                      .describe(
+                        "Optional rich-text help shown between the field's label and its input. Sanitized server-side like text block content.\n",
+                      ),
+                    heading: zod
+                      .string()
+                      .optional()
+                      .describe(
+                        "Card layout only - bold heading shown under the label pill.",
+                      ),
+                    multiline: zod.boolean(),
+                    identifier: zod
+                      .boolean()
+                      .optional()
+                      .describe(
+                        "Identifier field (e.g. table number). Excluded from the copied and submitted text; stored with the submission and shown on the admin response card. Default false.\n",
+                      ),
+                  }),
+                )
+                .optional(),
+              pollName: zod
+                .string()
+                .optional()
+                .describe(
+                  "For poll blocks - admin-facing name shown in the Responses tab and on the Board.",
+                ),
+              questions: zod
+                .array(
+                  zod.object({
+                    questionKey: zod.string(),
+                    text: zod.string(),
+                    details: zod
+                      .string()
+                      .max(
+                        getSectionEditorResponseVersionsItemSnapshotContentBlocksItemQuestionsItemDetailsMax,
+                      )
+                      .optional()
+                      .describe(
+                        "Optional rich-text HTML shown only beneath the participant question.",
+                      ),
+                    choiceType: zod.enum(["single", "multiple"]),
+                    choices: zod
+                      .array(zod.string())
+                      .min(
+                        getSectionEditorResponseVersionsItemSnapshotContentBlocksItemQuestionsItemChoicesMin,
+                      ),
+                    allowComment: zod.boolean().optional(),
+                    commentLabel: zod.string().optional(),
+                  }),
+                )
+                .optional()
+                .describe("For poll blocks - at least one question."),
+              showResults: zod
+                .boolean()
+                .optional()
+                .describe(
+                  "For poll blocks - show per-choice counts to participants after they submit. Default false.",
+                ),
+              preview: zod
+                .boolean()
+                .optional()
+                .describe(
+                  "Legacy flag for form blocks. Form blocks now always render the live-updating preview box with the copy button attached; this field is accepted for backward compatibility but ignored by the renderer.\n",
+                ),
+              cardLayout: zod
+                .boolean()
+                .optional()
+                .describe(
+                  "For form blocks - render each field in its own bordered card. Default false.",
+                ),
+              formName: zod
+                .string()
+                .optional()
+                .describe(
+                  "For form blocks - admin-facing name shown in the Responses tab.",
+                ),
+              collectResponses: zod
+                .boolean()
+                .optional()
+                .describe(
+                  "For form blocks - show a Submit button that stores the assembled text. Default false.",
+                ),
+              responsesOpen: zod
+                .boolean()
+                .optional()
+                .describe(
+                  "For form blocks - when false, submissions are closed. Default true.",
+                ),
+              oneSubmissionOnly: zod
+                .boolean()
+                .optional()
+                .describe(
+                  "For form and poll blocks - when true a participant can't change their answer after submitting (409 on resubmit). Default false.",
+                ),
+              showPromptBox: zod
+                .boolean()
+                .optional()
+                .describe(
+                  'For form blocks - when false, the dark \"Your prompt\" box with the assembled text is hidden; the Copy\/Submit action row renders with the fields instead. Missing = true.\n',
+                ),
+              showCopyButton: zod
+                .boolean()
+                .optional()
+                .describe(
+                  "For form blocks - whether the Copy button renders. Missing = same as the effective showPromptBox value.\n",
+                ),
+              boxLabel: zod
+                .string()
+                .optional()
+                .describe(
+                  'For form blocks - gold label on the assembled-text box. Missing = \"Your prompt\"; empty string = no label; other text shown as typed.\n',
+                ),
+              template: zod
+                .string()
+                .optional()
+                .describe(
+                  "For form blocks: optional assembly template. Single-brace `{fieldKey}` placeholders are replaced live with that field's current value as the participant types; an empty field resolves to nothing (no raw braces are shown). If blank, answers assemble using `copyStyle` (labeled lines or joined text) as before.\n",
+                ),
+              fileId: zod
+                .number()
+                .optional()
+                .describe(
+                  "For download blocks: the id of a section file (attached to the same section) that the block's button downloads. For image blocks: the id of the attached section image to display.\n",
+                ),
+              width: zod
+                .number()
+                .optional()
+                .describe(
+                  "For image blocks: the maximum render width in pixels. The image shrinks responsively below this on narrow screens and never exceeds the content column width.\n",
+                ),
+              alignment: zod
+                .enum(["left", "center", "right"])
+                .optional()
+                .describe(
+                  "For image blocks: horizontal alignment of the image within the content column.\n",
+                ),
+              caption: zod
+                .string()
+                .optional()
+                .describe(
+                  "For image blocks: optional caption text shown beneath the image.\n",
+                ),
+              altText: zod
+                .string()
+                .optional()
+                .describe(
+                  "For image blocks: optional alternative text for the img element (used by screen readers and shown if the image fails to load).\n",
+                ),
+              source: zod
+                .string()
+                .optional()
+                .describe(
+                  "For recap blocks: the slug (or generic_N id) of the section whose saved answers are shown read-only.\n",
+                ),
+              recapFields: zod
+                .array(
+                  zod.object({
+                    fieldKey: zod.string(),
+                    label: zod.string(),
+                  }),
+                )
+                .optional()
+                .describe(
+                  "For recap blocks: the fields to display from the source section. Empty answers are omitted at render time.\n",
+                ),
+            })
+            .describe(
+              "One block of a generic section body. `type` discriminates the shape: text\/prompt use `content`; callout uses `variant`, `title?`, `content`; cards uses `columns` + `cards`; steps uses `ordered` + `items`; link uses `url` + `label` + `style`; field uses `fieldKey`, `label`, `placeholder?`, `helpText?`, `prefill?`, `multiline`; form uses `fields` + `buttonLabel` + `copyStyle`; download uses `fileId` + `label?`. Prompt `content` and field `prefill` may contain `{{sectionId:fieldKey}}` placeholders, resolved client-side to the participant's own saved answer in that section\/field (empty string if unsaved).\n",
+            ),
+        ),
+        goalText: zod.string().nullish(),
+        sectionType: zod.string(),
+        showNotesField: zod.boolean().optional(),
+        includeInWorkbook: zod
+          .boolean()
+          .optional()
+          .describe(
+            "False leaves the section out of the participant workbook PDF (still shown in the workshop).",
+          ),
+        badgeLabel: zod.string().nullish(),
+        defaultLevel: zod.number().describe("Legacy (frozen); use topicId."),
+        topicId: zod
+          .number()
+          .nullish()
+          .describe("Library topic this section is filed under."),
+        archived: zod
+          .boolean()
+          .describe(
+            "Hidden from the library view but still attached to cohorts",
+          ),
+        createdAt: zod.coerce.date().nullish(),
+        updatedAt: zod.coerce.date().nullish(),
+      }),
+    }),
+  ),
+});
+
 /**
  * @summary Update a generic section body
  */
@@ -2305,6 +2648,11 @@ export const adminUpdateGenericSectionBodyContentBlocksItemQuestionsItemDetailsM
 export const adminUpdateGenericSectionBodyContentBlocksItemQuestionsItemChoicesMin = 2;
 
 export const AdminUpdateGenericSectionBody = zod.object({
+  reviewChanges: zod.boolean().optional(),
+  originalPositions: zod.array(zod.number()).optional(),
+  confirmedWarnings: zod.array(zod.string()).optional(),
+  restoreVersion: zod.number().optional(),
+  expectedUpdate: zod.string().optional(),
   title: zod.string().min(1),
   contentBlocks: zod
     .array(

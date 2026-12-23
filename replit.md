@@ -63,7 +63,8 @@ Two surface areas:
   - The header has a cohort switcher (selection persisted in
     `localStorage["workshop-admin-cohort-id"]`) plus stats cards scoped to the
     selected cohort.
-  - Generic-section bodies use a block editor (text/prompt blocks, reorderable);
+  - Generic sections use the shared `BlockCatalog` and an inert participant preview. Admin saves and restores review answer counts and linked questions on the server. Route edits of existing sections through the versioned update path; `section_versions` retains the last 20 replaced snapshots per section without file bodies. New clones are assembled before their first committed version.
+  - Generic-section bodies use a block editor (reorderable);
     cohort facilitator + home-screen messages use a Tiptap WYSIWYG
     (`components/admin/RichTextEditor.tsx`, with bold/italic/underline).
   - The "Section library" card on the Sections tab is grouped by **topic**
@@ -322,7 +323,7 @@ Sections come from two sources:
    render as a navy box with a gold "Prompt N" pill and a CopyButton.
    `download` blocks reference a file attached to the same section
    (`{type:"download", fileId, label?}`) and render one download button.
-   Prompt `content` and field `prefill` (the field's optional starting text)
+   Prompt `content`, form `template` and field `prefill` (the field's optional starting text)
    may contain `{{sectionId:fieldKey}}` placeholders that resolve to the
    participant's own saved answer from another section (empty string if
    unsaved, never raw `{{...}}` on screen). The left side accepts a section

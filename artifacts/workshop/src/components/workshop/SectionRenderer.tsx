@@ -418,12 +418,14 @@ function DownloadBlock({ fileId, label }: { fileId: number; label: string }) {
 // section is unlocked for this participant). A missing/blocked image renders
 // cleanly — its alt text if present, otherwise nothing — never a broken icon.
 function ImageBlock({
+  preview,
   fileId,
   width,
   alignment,
   caption,
   altText,
 }: {
+  preview?: boolean;
   fileId: number;
   width?: number;
   alignment: "left" | "center" | "right";
@@ -455,7 +457,7 @@ function ImageBlock({
     <div className="mb-6">
       <figure className={cn("m-0", alignClass)} style={{ maxWidth }}>
         <img
-          src={`/api/files/${fileId}/download`}
+          src={`/api/${preview ? "admin/" : ""}files/${fileId}/download`}
           alt={altText ?? ""}
           onError={() => setFailed(true)}
           className="block w-full h-auto rounded-lg border border-border"
@@ -515,7 +517,7 @@ function FormBlock({
   // One-submission-only: once this participant has a submission for this
   // block, every field is read-only and the Submit button is gone.
   const { data: mineForLock } = useListMyFormSubmissions({
-    query: { queryKey: getListMyFormSubmissionsQueryKey(), staleTime: 60_000, enabled: collectResponses && oneSubmissionOnly },
+    query: { queryKey: getListMyFormSubmissionsQueryKey(), staleTime: 60_000, enabled: !!sectionId && collectResponses && oneSubmissionOnly },
   });
   // serverLocked: the server answered 409 "Already submitted." — lock even
   // if the client-side flag or submission list is stale.
@@ -538,6 +540,8 @@ function FormBlock({
     [],
   );
 
+  // Resolve linked answers separately so braces in someone's answer remain literal.
+  const linked = useResolveTemplateParts((template ?? "").trim());
   const assembled = useMemo(() => {
     const tpl = (template ?? "").trim();
     if (tpl.length > 0) {
@@ -547,10 +551,10 @@ function FormBlock({
       const identifierKeys = new Set(
         fields.filter((f) => f.identifier).map((f) => f.fieldKey),
       );
-      return tpl.replace(/\{([^{}]+)\}/g, (_match, key: string) => {
+      return linked.map(part => part.kind === 'empty' ? '' : part.kind === 'answer' ? part.text : part.text.replace(/\{([^{}]+)\}/g, (_match, key: string) => {
         const k = key.trim();
         return identifierKeys.has(k) ? "" : (values[k] ?? "").trim();
-      });
+      })).join("");
     }
     // Default assembly, same as the copy output has always been: skip empty
     // fields, label each answer for "labeled", join with newlines (labeled)
@@ -563,7 +567,7 @@ function FormBlock({
       parts.push(copyStyle === "labeled" ? `${f.label}: ${v}` : v);
     }
     return copyStyle === "labeled" ? parts.join("\n") : parts.join(" ");
-  }, [template, fields, values, copyStyle]);
+  }, [linked, template, fields, values, copyStyle]);
 
   // Identifier fields (e.g. table number) travel alongside the submission,
   // label -> value, instead of inside the copied/submitted text.
@@ -904,7 +908,7 @@ function GenericSectionView({
   let promptCounter = 0;
 
   return (
-    <LiveValuesProvider>
+    <LiveValuesProvider sectionId={section.id} slug={generic?.slug}>
       <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
       <SectionHeader
         title={title}
@@ -1030,7 +1034,8 @@ function GenericSectionView({
             if (!block.fileId) return null;
             return (
               <ImageBlock
-                key={i}
+                preview={!section.id}
+                key={`${i}-${block.fileId}`}
                 fileId={block.fileId}
                 width={block.width}
                 alignment={

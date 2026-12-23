@@ -252,3 +252,87 @@ mtime_ms = 1798056401411
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/988f7e25-5274-43b8-8a72-12887cdeb0bb/5166ba0a-5a97-4ccb-b12c-1db9b8af0613"
 storage_version_token = "1798056443773227"
 content_type = "image/png"
+
+[[outputs]]
+id = "yMCk8BgsFjEl9_PgQjKYu"
+uri = "file://generated-artifacts/editor-review/picker.jpg"
+type = "image"
+title = "Block picture list"
+description = "Development editor with disposable sample content."
+logical_id = "07788bd2-8967-480e-9ac7-d287ef1e7bf8"
+content_hash = "sha256:ea90df9fe80fd35ba7b2c7e1f7455e09cefb3f6ba3bfdc36430ee9484637f508"
+size = 75214
+mtime_ms = 1798063042007
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/07788bd2-8967-480e-9ac7-d287ef1e7bf8/1d792d74-4dbd-4a89-988c-9b3f4e7ad845"
+storage_version_token = "1798063287064531"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "S6D2wlRekI3hvdVuEArCL"
+uri = "file://generated-artifacts/editor-review/editor.jpg"
+type = "image"
+title = "Section editor with live preview"
+description = "Development editor with disposable sample content."
+logical_id = "98397aaa-0fb8-48c9-bcc9-96453104699f"
+content_hash = "sha256:aac6bf4d812073fdb603a9d74dc355526b44594eb831bd1575cabfe30c59db62"
+size = 97908
+mtime_ms = 1798063034783
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/98397aaa-0fb8-48c9-bcc9-96453104699f/627d8eb7-c17f-4c09-8816-28200b616d44"
+storage_version_token = "1798063287646081"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "PTHIoL3vhZ88EjrlDo-BQ"
+uri = "file://generated-artifacts/editor-review/collapsed.jpg"
+type = "image"
+title = "Collapsed blocks and Add here"
+description = "Development editor with disposable sample content."
+logical_id = "8224bb96-ed2b-4cd6-bed6-a0651e53eb48"
+content_hash = "sha256:58e8bc7ebacdb2bcf731d6bc8cd8843eb283070f9bf7bc6264c8dff2f76d3ba6"
+size = 92580
+mtime_ms = 1798063045599
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/8224bb96-ed2b-4cd6-bed6-a0651e53eb48/dafa4f73-e1bf-4aad-a83b-cd534ce561d1"
+storage_version_token = "1798063288237091"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "Yve6ba105sbExVSEDkgkS"
+uri = "file://generated-artifacts/editor-review/warning.jpg"
+type = "image"
+title = "Answer warning"
+description = "Development editor with disposable sample content."
+logical_id = "6726a20d-892b-403e-9215-81c3795de428"
+content_hash = "sha256:ae3b0b7be0e8b9c31b731bbbd48120fcee596b55788e584da69d0284999186a2"
+size = 58225
+mtime_ms = 1798063043767
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/6726a20d-892b-403e-9215-81c3795de428/2c3b1d54-2887-43f5-96e6-755ea105b1e3"
+storage_version_token = "1798063288786121"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "43bPrZWKJO9KHPgzr2PMw"
+uri = "file://generated-artifacts/editor-review/history.jpg"
+type = "image"
+title = "Earlier versions"
+description = "Development editor with disposable sample content."
+logical_id = "32b6bff5-0910-4726-9b69-73c97aacd667"
+content_hash = "sha256:853f83261c2c973033cd0a83cd39c76f065d68ceb384ea42018ca3faee23ac0c"
+size = 75940
+mtime_ms = 1798063052119
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/32b6bff5-0910-4726-9b69-73c97aacd667/1ed311e1-d9ea-457e-8576-ab02ae87b668"
+storage_version_token = "1798063289420820"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "j-YvFz21B9DIVzd5chbvv"
+uri = "file://generated-artifacts/editor-review/insert.jpg"
+type = "image"
+title = "Insert an answer"
+description = "Development editor with disposable sample content."
+logical_id = "9068110b-ba53-4c31-bc78-9b8bfc8df154"
+content_hash = "sha256:2441b41ed9f996df6bfebc2a0cdcaec1df248dcbf3e72d31bc2639c5337a9177"
+size = 48739
+mtime_ms = 1798063053755
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/9068110b-ba53-4c31-bc78-9b8bfc8df154/044bdeb8-bd79-4ff4-8104-7b618c98668d"
+storage_version_token = "1798063290002910"
+content_type = "image/jpeg"

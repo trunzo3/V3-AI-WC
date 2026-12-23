@@ -980,6 +980,24 @@ paths:
               schema: { $ref: "#/components/schemas/PollResponseCountsResponse" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /admin/generic-sections/{id}/editor:
+    parameters:
+      - $ref: "#/components/parameters/IntegerId"
+    get:
+      operationId: getSectionEditor
+      responses:
+        '200':
+          description: Answer counts by saved position and latest twenty versions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [counts, versions, fileIds]
+                properties:
+                  counts: { type: array, items: { type: integer } }
+                  fileIds: { type: array, items: { type: integer } }
+                  versions: { type: array, items: { $ref: '#/components/schemas/SectionVersion' } }
+        '404': { $ref: '#/components/responses/NotFound' }
   /admin/generic-sections/{id}:
     parameters:
       - $ref: "#/components/parameters/IntegerId"
@@ -999,6 +1017,7 @@ paths:
             application/json:
               schema:
                 { $ref: "#/components/schemas/AdminGenericSectionResponse" }
+        "409": {description: Changes require confirmation or the draft is stale}
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -2856,10 +2875,22 @@ components:
       properties:
         section: { $ref: "#/components/schemas/AdminGenericSection" }
 
+    SectionVersion:
+      type: object
+      required: [id, savedAt, snapshot]
+      properties:
+        id: {type: integer}
+        savedAt: {type: string}
+        snapshot: { $ref: '#/components/schemas/AdminGenericSection' }
     AdminGenericSectionRequest:
       type: object
       required: [title]
       properties:
+        reviewChanges: {type: boolean}
+        originalPositions: {type: array, items: {type: integer}}
+        confirmedWarnings: {type: array, items: {type: string}}
+        restoreVersion: {type: integer}
+        expectedUpdate: {type: string}
         title: { type: string, minLength: 1 }
         contentBlocks:
           type: array

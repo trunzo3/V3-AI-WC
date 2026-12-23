@@ -100,6 +100,7 @@ import type {
   FormResponseSubmitRequest,
   FormResponseSubmitResponse,
   GetPollResultsParams,
+  GetSectionEditor200,
   HealthStatus,
   LlmToolsResponse,
   LoginRequest,
@@ -4947,6 +4948,86 @@ export function useAdminGetGenericSectionPollResponseCounts<
   return { ...query, queryKey: queryOptions.queryKey };
 }
 
+export const getGetSectionEditorUrl = (id: number) => {
+  return `/api/admin/generic-sections/${id}/editor`;
+};
+
+export const getSectionEditor = async (
+  id: number,
+  options?: RequestInit,
+): Promise<GetSectionEditor200> => {
+  return customFetch<GetSectionEditor200>(getGetSectionEditorUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSectionEditorQueryKey = (id: number) => {
+  return [`/api/admin/generic-sections/${id}/editor`] as const;
+};
+
+export const getGetSectionEditorQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSectionEditor>>,
+  TError = ErrorType<NotFoundResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSectionEditor>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSectionEditorQueryKey(id);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getSectionEditor>>
+  > = ({ signal }) => getSectionEditor(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSectionEditor>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSectionEditorQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSectionEditor>>
+>;
+export type GetSectionEditorQueryError = ErrorType<NotFoundResponse>;
+
+export function useGetSectionEditor<
+  TData = Awaited<ReturnType<typeof getSectionEditor>>,
+  TError = ErrorType<NotFoundResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSectionEditor>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSectionEditorQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
 /**
  * @summary Update a generic section body
  */
@@ -4972,7 +5053,7 @@ export const adminUpdateGenericSection = async (
 
 export const getAdminUpdateGenericSectionMutationOptions = <
   TError = ErrorType<
-    BadRequestResponse | UnauthorizedResponse | NotFoundResponse
+    BadRequestResponse | UnauthorizedResponse | NotFoundResponse | void
   >,
   TContext = unknown,
 >(options?: {
@@ -5016,7 +5097,7 @@ export type AdminUpdateGenericSectionMutationResult = NonNullable<
 export type AdminUpdateGenericSectionMutationBody =
   BodyType<AdminGenericSectionRequest>;
 export type AdminUpdateGenericSectionMutationError = ErrorType<
-  BadRequestResponse | UnauthorizedResponse | NotFoundResponse
+  BadRequestResponse | UnauthorizedResponse | NotFoundResponse | void
 >;
 
 /**
@@ -5024,7 +5105,7 @@ export type AdminUpdateGenericSectionMutationError = ErrorType<
  */
 export const useAdminUpdateGenericSection = <
   TError = ErrorType<
-    BadRequestResponse | UnauthorizedResponse | NotFoundResponse
+    BadRequestResponse | UnauthorizedResponse | NotFoundResponse | void
   >,
   TContext = unknown,
 >(options?: {

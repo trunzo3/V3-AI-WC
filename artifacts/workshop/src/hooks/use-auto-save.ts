@@ -175,5 +175,6 @@ export function useAutoSave(sectionId: string, fieldKey: string, defaultValue: s
     lastSavedRef.current = curr;
   }, []);
 
-  return [value, setValue, flushSave] as const;
+  // An empty section id is the inert admin preview. No query initializes it.
+  return [sectionId ? value : defaultValue, setValue, flushSave] as const;
 }

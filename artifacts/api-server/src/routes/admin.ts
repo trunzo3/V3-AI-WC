@@ -1,3 +1,5 @@
+import {editorInfo,editSection} from "../lib/section-editor";
+import {GetSectionEditorParams,GetSectionEditorResponse} from "@workspace/api-zod";
 import { getCohortLevelNames } from "../lib/cohort-level-names";
 import { cohortSettingsSchema } from "../lib/cohort-branding";
 import { guideBlockSchema, remapGuideBlockFiles, remapGuideSettingFiles } from "../lib/guide";
@@ -306,6 +308,10 @@ function remapBlockSectionLinks(block: GenericContentBlock, idMap: Map<string, s
   if (block.type === "prompt" && typeof block.content === "string") {
     const content = remapPlaceholders(block.content, idMap);
     return content === block.content ? block : { ...block, content };
+  }
+  if(block.type==='form' && block.template){
+    const template=remapPlaceholders(block.template,idMap);
+    return template===block.template?block:{...block,template};
   }
   if (block.type === "field" && typeof block.prefill === "string") {
     const prefill = remapPlaceholders(block.prefill, idMap);
@@ -1800,6 +1806,11 @@ router.get(
 // true. Spell out the update shape with no defaults so absent = unchanged.
 const genericUpdateSchema = z
   .object({
+    reviewChanges:z.boolean(),
+    expectedUpdate:z.string(),
+    originalPositions:z.array(z.number().int()),
+    confirmedWarnings:z.array(z.string()),
+    restoreVersion:z.number().int().positive(),
     title: z.string().trim().min(1),
     contentBlocks: z.array(contentBlockSchema),
     goalText: z.string().nullish(),
@@ -1812,6 +1823,15 @@ const genericUpdateSchema = z
     archived: z.boolean().nullish(),
   })
   .partial();
+
+router.get('/admin/generic-sections/:id/editor',requireAdmin,async(req,res)=>{
+  const params=GetSectionEditorParams.safeParse(req.params);
+  if(!params.success || !Number.isInteger(params.data.id)){res.status(400).json({error:'Invalid section.'});return;}
+  const info=await editorInfo(params.data.id);
+  if(!info){res.status(404).json({error:'Section not found.'});return;}
+  GetSectionEditorResponse.parse(info);
+  res.set('Cache-Control','no-store').json(info);
+});
 
 router.put("/admin/generic-sections/:id", requireAdmin, async (req, res) => {
   const id = Number(req.params.id);
@@ -1833,7 +1853,7 @@ router.put("/admin/generic-sections/:id", requireAdmin, async (req, res) => {
   }
   // defaultLevel / archived are NOT NULL columns; strip explicit nulls so a
   // partial payload can't blank them.
-  const { defaultLevel, topicId, archived, ...rest } = parsed.data;
+  const { defaultLevel, topicId, archived, reviewChanges,expectedUpdate,originalPositions,confirmedWarnings,restoreVersion,...rest } = parsed.data;
   if (topicId != null) {
     const [t] = await db.select({ id: libraryTopicsTable.id }).from(libraryTopicsTable).where(eq(libraryTopicsTable.id, topicId)).limit(1);
     if (!t) {
@@ -1841,22 +1861,11 @@ router.put("/admin/generic-sections/:id", requireAdmin, async (req, res) => {
       return;
     }
   }
-  const [updated] = await db
-    .update(genericSectionsTable)
-    .set({
-      ...rest,
-      ...(defaultLevel != null ? { defaultLevel } : {}),
-      ...(topicId != null ? { topicId } : {}),
-      ...(archived != null ? { archived } : {}),
-      updatedAt: new Date(),
-    })
-    .where(eq(genericSectionsTable.id, id))
-    .returning();
-  if (!updated) {
-    res.status(404).json({ error: "Not found." });
-    return;
-  }
-  res.json({ section: updated });
+  const result=await editSection(id,{
+    ...rest,...(defaultLevel!=null?{defaultLevel}:{}),...(topicId!=null?{topicId}:{}),...(archived!=null?{archived}:{})
+  },{reviewChanges,expectedUpdate,originalPositions,confirmedWarnings,restoreVersion},req.body.contentBlocks);
+  const {status,...body}=result;
+  res.status(status).json(body);
 });
 
 router.delete("/admin/generic-sections/:id", requireAdmin, async (req, res) => {

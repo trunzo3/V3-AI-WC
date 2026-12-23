@@ -1,3 +1,4 @@
+import {autoKey,editedKey} from "./answer-keys";
 import type { GenericContentBlock, GenericPollQuestion } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,9 +22,9 @@ import { RichTextEditor } from "./RichTextEditor";
 export const POLL_CHOICES_WARNING =
   "Changing choices after people answer can make counts misleading.";
 
-export function newPollQuestion(n: number): GenericPollQuestion {
+export function newPollQuestion(): GenericPollQuestion {
   return {
-    questionKey: `q${n}`,
+    ...{[autoKey]:true}, questionKey: "",
     text: "",
     choiceType: "single",
     choices: ["", ""],
@@ -43,18 +44,18 @@ function move<T>(list: T[], from: number, dir: -1 | 1): T[] {
 export function PollBlockEditor({
   idx,
   block,
-  hasResponses,
+  hasResponses, blocks,
   onChange,
 }: {
   idx: number;
   block: GenericContentBlock;
-  hasResponses: boolean;
+  hasResponses: boolean; blocks:GenericContentBlock[];
   onChange: (patch: Partial<GenericContentBlock>) => void;
 }) {
   const questions: GenericPollQuestion[] = block.questions ?? [];
   const setQuestions = (qs: GenericPollQuestion[]) => onChange({ questions: qs });
   const updateQ = (qi: number, patch: Partial<GenericPollQuestion>) =>
-    setQuestions(questions.map((q, i) => (i === qi ? { ...q, ...patch } : q)));
+    setQuestions(questions.map((q, i) => (i === qi ? { ...q, ...patch,...editedKey(q,patch.text,patch.questionKey,blocks) } : q)));
 
   return (
     <div className="space-y-3" data-testid={`poll-editor-${idx}`}>
@@ -265,7 +266,7 @@ export function PollBlockEditor({
         <Button
           variant="outline"
           size="sm"
-          onClick={() => setQuestions([...questions, newPollQuestion(questions.length + 1)])}
+          onClick={() => setQuestions([...questions, newPollQuestion()])}
           data-testid={`button-poll-question-add-${idx}`}
         >
           <Plus className="w-3 h-3 mr-1" /> Add question

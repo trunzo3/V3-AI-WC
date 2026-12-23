@@ -1,3 +1,8 @@
+import {Fragment,useRef} from 'react';
+import {AnswerText,VersionDialog,AnswerWarning} from '../EditorDialogs';
+import {BlockPicker,blockName,summary} from '../BlockCatalog';
+import {autoKey,editedKey} from '../answer-keys';
+import {SectionPreview} from '../SectionPreview';
 import { useEffect, useMemo, useState } from "react";
 import { isAdminAuthError } from "@/lib/auth";
 import {
@@ -9,8 +14,8 @@ import {
   useAdminDeleteGenericSection,
   useAdminUnlockAllForCohort,
   useAdminListGenericSectionUsage,
-  useAdminGetGenericSectionPollResponseCounts,
-  getAdminGetGenericSectionPollResponseCountsQueryKey,
+  useGetSectionEditor,
+  getGetSectionEditorQueryKey,
   useAdminMakeSectionEditable,
   useAdminListTopics,
   getAdminListTopicsQueryKey,
@@ -476,16 +481,24 @@ export function SectionsTab({ cohortId }: Props) {
     };
   }, [genOpen, editingGeneric]);
 
-  // Poll submissions per block index (all cohorts) for the section being
-  // edited — drives the "changing choices after people answer" warning.
-  const pollCountsQ = useAdminGetGenericSectionPollResponseCounts(editingGeneric?.id ?? 0, {
-    query: {
-      queryKey: getAdminGetGenericSectionPollResponseCountsQueryKey(editingGeneric?.id ?? 0),
-      enabled: genOpen && editingGeneric != null,
-    },
-  });
-  const pollHasResponses = (blockIdx: number) =>
-    (pollCountsQ.data?.counts?.[String(blockIdx)] ?? 0) > 0;
+  const [historyOpen,setHistoryOpen]=useState(false);
+  const [warning,setWarning]=useState<{messages:string[],version?:number}>();
+  const [previewOnly,setPreviewOnly]=useState(false);
+  const [insertAt,setInsertAt]=useState<number>();
+  const [collapsed,setCollapsed]=useState<number[]>([]);
+  // Stable editor-only identity follows blocks across moves. Negative = new.
+  const [positions,setPositions]=useState<number[]>([]);
+  const newPosition=useRef(-1);
+  const resetEditor=(blocks:GenericContentBlock[])=>{
+    setHistoryOpen(false);setWarning(undefined);setPreviewOnly(false);setInsertAt(undefined);setCollapsed([]);setPositions(blocks.map((_,i)=>i));
+  };
+  const editor=useGetSectionEditor(editingGeneric?.id??0,{query:{queryKey:getGetSectionEditorQueryKey(editingGeneric?.id??0),enabled:genOpen&&!!editingGeneric,refetchOnMount:'always',refetchInterval:genOpen?15000:false}});
+  const cohortNames=[...new Map((usageByGeneric.get(editingGeneric?.id??0)??[]).map(u=>[u.cohortId,u.cohortName])).values()];
+  const library=useMemo(()=>{
+    const ids=new Set(rows.map(r=>r.sectionId));
+    return generics.slice().sort((a,b)=>Number(ids.has(`generic_${b.id}`))-Number(ids.has(`generic_${a.id}`))||a.title.localeCompare(b.title));
+  },[generics,rows]);
+  const addHere=(index:number)=><div className="flex items-center gap-2 my-1"><span className="flex-1 h-px bg-border"/><Button variant="ghost" size="sm" className="text-xs h-7" onClick={()=>setInsertAt(index)}><Plus size={14} className="mr-1"/>Add here</Button><span className="flex-1 h-px bg-border"/></div>;
 
   // Insert a generic section into the current cohort's section list at the
   // bottom of the chosen group. Used by the library "Add to group…" picker.
@@ -551,11 +564,13 @@ export function SectionsTab({ cohortId }: Props) {
   const updateBlock = (idx: number, patch: Partial<GenericContentBlock>) => {
     setGenForm((f) => {
       const next = f.contentBlocks.slice();
-      next[idx] = { ...next[idx]!, ...patch };
+      const b=next[idx]!;
+      next[idx] = { ...b, ...patch,...(b.type==='field'?editedKey(b,patch.label,patch.fieldKey,next):{}) };
       return { ...f, contentBlocks: next };
     });
   };
   const moveBlock = (idx: number, dir: -1 | 1) => {
+    const next=positions.slice();[next[idx],next[idx+dir]]=[next[idx+dir],next[idx]];setPositions(next);
     setGenForm((f) => {
       const next = f.contentBlocks.slice();
       const target = idx + dir;
@@ -565,6 +580,7 @@ export function SectionsTab({ cohortId }: Props) {
     });
   };
   const removeBlock = (idx: number) => {
+    setPositions(positions.filter((_,i)=>i!==idx));
     setGenForm((f) => ({
       ...f,
       contentBlocks: f.contentBlocks.filter((_, i) => i !== idx),
@@ -579,7 +595,7 @@ export function SectionsTab({ cohortId }: Props) {
     link: { type: "link", url: "", label: "", style: "button" },
     field: {
       type: "field",
-      fieldKey: "",
+      ...{[autoKey]:true},fieldKey: "",
       label: "",
       placeholder: "",
       helpText: "",
@@ -589,7 +605,7 @@ export function SectionsTab({ cohortId }: Props) {
     form: {
       type: "form",
       fields: [
-        { fieldKey: "", label: "", placeholder: "", helpText: "", multiline: true },
+        { ...{[autoKey]:true},fieldKey: "", label: "", placeholder: "", helpText: "", multiline: true },
       ],
       buttonLabel: "",
       copyStyle: "labeled",
@@ -603,7 +619,7 @@ export function SectionsTab({ cohortId }: Props) {
     poll: {
       type: "poll",
       pollName: "",
-      questions: [newPollQuestion(1)],
+      questions: [newPollQuestion()],
       buttonLabel: "",
       responsesOpen: true,
       showResults: false,
@@ -617,13 +633,13 @@ export function SectionsTab({ cohortId }: Props) {
       altText: "",
     },
   };
-  const addBlock = (type: string) => {
-    const def = BLOCK_DEFAULTS[type];
-    if (!def) return;
-    setGenForm((f) => ({
-      ...f,
-      contentBlocks: [...f.contentBlocks, { ...def }],
-    }));
+  const addBlock = (key:string)=>{
+    const idx=insertAt??genForm.contentBlocks.length;
+    const block=BLOCK_DEFAULTS[key]??{...BLOCK_DEFAULTS.callout,variant:key as GenericContentBlock['variant']};
+    const blocks=genForm.contentBlocks.slice();blocks.splice(idx,0,{...block});
+    const next=positions.slice();next.splice(idx,0,newPosition.current--);setPositions(next);
+    setGenForm({...genForm,contentBlocks:blocks});setInsertAt(undefined);
+    requestAnimationFrame(()=>document.querySelector(`[data-testid="generic-block-${idx}"]`)?.scrollIntoView({block:'nearest'}));
   };
 
   // Add / remove / reorder for child items of cards and steps blocks.
@@ -733,13 +749,13 @@ export function SectionsTab({ cohortId }: Props) {
     patch: Partial<FormFieldSpec>,
   ) =>
     withFormFields(blockIdx, (list) => {
-      list[fieldIdx] = { ...list[fieldIdx]!, ...patch };
+      list[fieldIdx] = { ...list[fieldIdx]!, ...patch,...editedKey(list[fieldIdx],patch.label,patch.fieldKey,genForm.contentBlocks) };
       return list;
     });
   const addFormField = (blockIdx: number) =>
     withFormFields(blockIdx, (list) => {
       list.push({
-        fieldKey: "",
+        ...{[autoKey]:true},fieldKey: "",
         label: "",
         placeholder: "",
         helpText: "",
@@ -758,7 +774,7 @@ export function SectionsTab({ cohortId }: Props) {
     });
 
   const openCreateGeneric = () => {
-    setEditingGeneric(null);
+    resetEditor([]);setEditingGeneric(null);
     setGenForm({
       title: "",
       contentBlocks: [],
@@ -773,7 +789,8 @@ export function SectionsTab({ cohortId }: Props) {
     setGenOpen(true);
   };
   const openEditGeneric = (g: AdminGenericSection) => {
-    setEditingGeneric(g);
+    resetEditor(g.contentBlocks);setEditingGeneric(g);
+    void usageQ.refetch();
     setGenForm({
       title: g.title,
       contentBlocks: Array.isArray(g.contentBlocks)
@@ -874,27 +891,42 @@ export function SectionsTab({ cohortId }: Props) {
     });
   };
 
-  const submitGeneric = () => {
-    if (!genForm.title.trim()) {
+  const submitGeneric = (version?:number,confirmedWarnings?:string[]) => {
+    if (!version&&!genForm.title.trim()) {
       toast({ title: "Title is required", variant: "destructive" });
       return;
     }
     const payload = {
       title: genForm.title.trim(),
       contentBlocks: genForm.contentBlocks,
-      goalText: genForm.goalText || null,
+      goalText: genForm.goalText === editingGeneric?.goalText ? genForm.goalText : genForm.goalText || null,
       sectionType: genForm.sectionType,
       showNotesField: genForm.showNotesField,
       includeInWorkbook: genForm.includeInWorkbook,
-      badgeLabel: genForm.badgeLabel.trim() || null,
+      badgeLabel: genForm.badgeLabel === editingGeneric?.badgeLabel ? genForm.badgeLabel : genForm.badgeLabel.trim() || null,
       ...(genForm.topicId != null ? { topicId: genForm.topicId } : {}),
     };
     if (editingGeneric) {
+      // Unedited legacy sections may contain older markup, optional values or
+      // settings not represented in the current editor. Never reserialize them.
+      if (!version && genForm.title === editingGeneric.title &&
+        genForm.contentBlocks === editingGeneric.contentBlocks &&
+        genForm.goalText === (editingGeneric.goalText ?? "") &&
+        genForm.sectionType === editingGeneric.sectionType &&
+        genForm.topicId === (editingGeneric.topicId ?? null) &&
+        genForm.showNotesField === (editingGeneric.showNotesField ?? true) &&
+        genForm.includeInWorkbook === (editingGeneric.includeInWorkbook ?? true) &&
+        genForm.badgeLabel === (editingGeneric.badgeLabel ?? "")) {
+        setGenOpen(false);
+        return;
+      }
       updateGenMut.mutate(
-        { id: editingGeneric.id, data: payload },
+        { id: editingGeneric.id, data: { ...(version?{title:editingGeneric.title,restoreVersion:version}:{...payload,originalPositions:positions}),reviewChanges:true,expectedUpdate:editingGeneric.updatedAt??undefined,confirmedWarnings } },
         {
           onSuccess: () => {
-            toast({ title: "Generic section updated" });
+            setWarning(undefined);setHistoryOpen(false);
+            qc.invalidateQueries({queryKey:getGetSectionEditorQueryKey(editingGeneric.id)});
+            toast({ title: version?"Version restored":"Generic section updated" });
             qc.invalidateQueries({
               queryKey: getAdminListGenericSectionsQueryKey(),
             });
@@ -906,6 +938,9 @@ export function SectionsTab({ cohortId }: Props) {
           },
           onError: (err) => {
             if (isAdminAuthError(err)) return;
+            const messages=(err as {data?:{warnings?:string[]}}).data?.warnings;
+            if(messages?.length){setWarning({messages,version});return;}
+            setWarning(undefined);
             toast({
               title: "Update failed",
               description: (err as { data?: { error?: string } })?.data?.error,
@@ -1074,13 +1109,20 @@ export function SectionsTab({ cohortId }: Props) {
                   Add generic section
                 </Button>
               </DialogTrigger>
-              <DialogContent className="max-w-2xl flex flex-col max-h-[85vh] p-0">
+              <DialogContent className="max-w-[1440px] w-[96vw] h-[92dvh] flex flex-col gap-0 p-0 overflow-hidden">
                 <DialogHeader className="px-6 pt-6 pb-2 shrink-0">
                   <DialogTitle>
                     {editingGeneric ? "Edit generic section" : "New generic section"}
                   </DialogTitle>
                 </DialogHeader>
-                <div className="space-y-3 overflow-y-auto px-6 py-2 flex-1 min-h-0">
+                <div className="flex gap-2 px-6 pb-3 items-center flex-wrap">
+                  {editingGeneric&&<Button size="sm" variant="outline" disabled={!editor.data} onClick={()=>{void editor.refetch();setHistoryOpen(true)}}>Earlier versions</Button>}
+                  {editor.isError&&<span className="text-sm text-destructive">Could not load answers and versions.</span>}
+                  <div className="ml-auto lg:hidden">{['Edit','Preview'].map((mode,i)=><Button key={mode} size="sm" variant={previewOnly===!!i?'default':'ghost'} onClick={()=>setPreviewOnly(!!i)}>{mode}</Button>)}</div>
+                </div>
+                {cohortNames.length>1&&<div className="bg-amber-50 text-amber-950 text-sm px-6 py-2 max-h-24 overflow-auto">Used in {cohortNames.length} cohorts: {cohortNames.join(', ')}. Your changes will appear in all of them.</div>}
+                <div className="flex flex-1 min-h-0 border-t">
+                <div className={`${previewOnly?'hidden lg:block':''} space-y-3 overflow-y-auto px-4 sm:px-6 py-4 flex-1 min-w-0`}>
                   <div>
                     <Label>Title</Label>
                     <Input
@@ -1205,27 +1247,26 @@ export function SectionsTab({ cohortId }: Props) {
                     </div>
                   </div>
                   <div className="space-y-3">
-                    <Label>Content blocks</Label>
+                    <div className="flex items-center gap-1 flex-wrap"><Label className="mr-auto">Content blocks</Label>
+                    <Button variant="ghost" size="sm" onClick={()=>setCollapsed(positions)}>Collapse all</Button><Button variant="ghost" size="sm" onClick={()=>setCollapsed([])}>Expand all</Button></div>
+                    {genForm.contentBlocks.length>0&&addHere(0)}
                     {genForm.contentBlocks.length === 0 && (
                       <div className="text-sm text-muted-foreground italic border rounded-md p-3">
-                        No blocks yet. Add a text or prompt block below.
+                        No blocks yet. Choose Add here to get started.
                       </div>
                     )}
                     {genForm.contentBlocks.map((block, idx) => {
                       const last = idx === genForm.contentBlocks.length - 1;
-                      return (
-                        <div
-                          key={idx}
-                          className="border rounded-md p-3 space-y-2 bg-muted/30"
-                          data-testid={`generic-block-${idx}`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <Badge
-                              variant={block.type === "prompt" ? "default" : "outline"}
-                              className="text-[10px] uppercase tracking-widest"
-                            >
-                              {block.type} block
-                            </Badge>
+                      const pos=positions[idx];const closed=collapsed.includes(pos);const count=editor.data?.counts[pos]??0;
+                      return <Fragment key={pos}>
+                        <div className="border rounded-lg p-3 space-y-2 bg-muted/30" data-testid={`generic-block-${idx}`}>
+                          <div className="flex items-center justify-between gap-1 flex-wrap sm:flex-nowrap">
+                            <button aria-expanded={!closed} className="flex items-center gap-2 grow w-full sm:w-auto sm:flex-1 min-w-0 text-sm text-left" onClick={()=>setCollapsed(closed?collapsed.filter(p=>p!==pos):[...collapsed,pos])}>
+                              {closed?<ChevronRight size={16} className="shrink-0"/>:<ChevronDown size={16} className="shrink-0"/>}
+                              <strong className="shrink-0 text-primary">{blockName(block)}</strong>
+                              {closed&&<span className="truncate text-muted-foreground">{summary(block)}</span>}
+                              {count>0&&<span className="text-xs font-medium text-amber-900 bg-amber-100 rounded px-2 py-1 sm:shrink-0">{closed?`${count} answered`:`${count} ${count===1?'person has':'people have'} answered this`}</span>}
+                            </button>
                             <div className="flex items-center gap-1">
                               <Button
                                 variant="ghost"
@@ -1258,6 +1299,7 @@ export function SectionsTab({ cohortId }: Props) {
                               </Button>}
                             </div>
                           </div>
+                          {!closed&&<>
                           {block.type === "guide" && <GuideBlockSummary block={block} />}
                           {block.type === "text" && (
                             <RichTextEditor
@@ -1296,14 +1338,14 @@ export function SectionsTab({ cohortId }: Props) {
                                   />
                                 </div>
                               </div>
-                              <Textarea
+                              <AnswerText library={library} insert={value=>updateBlock(idx,{content:value})}
                                 rows={4}
                                 value={block.content ?? ""}
                                 onChange={(e) =>
                                   updateBlock(idx, { content: e.target.value })
                                 }
                                 className="font-mono text-sm"
-                                placeholder="Paste the prompt text here…"
+                                placeholder="Paste the copy box text here…"
                                 data-testid={`input-generic-block-prompt-${idx}`}
                               />
                             </div>
@@ -1325,8 +1367,8 @@ export function SectionsTab({ cohortId }: Props) {
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="stop">Stop (red banner)</SelectItem>
-                                      <SelectItem value="insight">Insight box</SelectItem>
+                                      <SelectItem value="stop">Stop banner</SelectItem>
+                                      <SelectItem value="insight">Key point</SelectItem>
                                       <SelectItem value="rule">Rule</SelectItem>
                                       <SelectItem value="quote">Quote</SelectItem>
                                     </SelectContent>
@@ -1348,7 +1390,7 @@ export function SectionsTab({ cohortId }: Props) {
                                 onChange={(html) =>
                                   updateBlock(idx, { content: html })
                                 }
-                                placeholder="Callout body…"
+                                placeholder={`${blockName(block)} text…`}
                                 minHeight={100}
                                 testId={`input-generic-block-callout-${idx}`}
                               />
@@ -1573,7 +1615,7 @@ export function SectionsTab({ cohortId }: Props) {
                                 <Label className="text-xs">
                                   Starting text (optional)
                                 </Label>
-                                <Textarea
+                                <AnswerText library={library} insert={value=>updateBlock(idx,{prefill:value})}
                                   value={block.prefill ?? ""}
                                   onChange={(e) =>
                                     updateBlock(idx, { prefill: e.target.value })
@@ -1632,7 +1674,7 @@ export function SectionsTab({ cohortId }: Props) {
                                 <Label className="text-xs">
                                   Assembly template (optional)
                                 </Label>
-                                <Textarea
+                                <AnswerText library={library} localFields={block.fields} insert={value=>updateBlock(idx,{template:value})}
                                   value={block.template ?? ""}
                                   onChange={(e) =>
                                     updateBlock(idx, { template: e.target.value })
@@ -1685,7 +1727,7 @@ export function SectionsTab({ cohortId }: Props) {
                                     htmlFor={`form-show-prompt-box-${idx}`}
                                     className="text-xs font-normal leading-snug"
                                   >
-                                    Show prompt box — the dark 'Your prompt' box with the assembled text
+                                    Show copy box — the dark 'Your prompt' box with the assembled text
                                   </Label>
                                 </div>
                                 {(block.showPromptBox ?? true) && (
@@ -1926,7 +1968,7 @@ export function SectionsTab({ cohortId }: Props) {
                             <PollBlockEditor
                               idx={idx}
                               block={block}
-                              hasResponses={pollHasResponses(idx)}
+                              hasResponses={count>0} blocks={genForm.contentBlocks}
                               onChange={(patch) => updateBlock(idx, patch)}
                             />
                           )}
@@ -2117,40 +2159,27 @@ export function SectionsTab({ cohortId }: Props) {
                               </div>
                             </div>
                           )}
+                          </>}
                         </div>
-                      );
+                        {addHere(idx+1)}
+                      </Fragment>;
                     })}
-                    <div className="pt-1 max-w-xs">
-                      <Select
-                        value=""
-                        onValueChange={(v) => addBlock(v)}
-                      >
-                        <SelectTrigger data-testid="select-add-block">
-                          <SelectValue placeholder="Add a block…" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="text">Text</SelectItem>
-                          <SelectItem value="prompt">Prompt</SelectItem>
-                          <SelectItem value="callout">Callout</SelectItem>
-                          <SelectItem value="cards">Card grid</SelectItem>
-                          <SelectItem value="steps">Steps</SelectItem>
-                          <SelectItem value="link">Link</SelectItem>
-                          <SelectItem value="field">Input field</SelectItem>
-                          <SelectItem value="form">Form (fields + copy button)</SelectItem>
-                          <SelectItem value="poll">Poll (multiple choice)</SelectItem>
-                          <SelectItem value="download">Download button</SelectItem>
-                          <SelectItem value="image">Image</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                    {!genForm.contentBlocks.length&&addHere(0)}
                   </div>
                 </div>
+                <aside className={`${previewOnly?'':'hidden lg:block'} lg:w-[46%] w-full border-l overflow-auto bg-background px-6 py-5`}>
+                  <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-5">Preview</h3>
+                  <SectionPreview draft={genForm} library={library.map(s=>s.id===editingGeneric?.id?{...s,...genForm}:s)}/>
+                </aside></div>
+                {insertAt!==undefined&&<BlockPicker choose={addBlock} close={()=>setInsertAt(undefined)}/>}
+                {historyOpen&&editor.data&&<VersionDialog busy={updateGenMut.isPending} versions={editor.data.versions} fileIds={editor.data.fileIds} library={library} close={()=>setHistoryOpen(false)} restore={id=>submitGeneric(id)}/>}
+                {warning&&<AnswerWarning messages={warning.messages} close={()=>setWarning(undefined)} busy={updateGenMut.isPending} confirm={()=>submitGeneric(warning.version,warning.messages)}/>}
                 <DialogFooter className="px-6 pb-6 pt-2 shrink-0 border-t bg-background">
                   <Button variant="ghost" onClick={() => setGenOpen(false)}>
                     Cancel
                   </Button>
                   <Button
-                    onClick={submitGeneric}
+                    onClick={()=>submitGeneric()}
                     disabled={createGenMut.isPending || updateGenMut.isPending}
                     data-testid="button-save-generic"
                   >
@@ -2791,85 +2820,7 @@ export function SectionsTab({ cohortId }: Props) {
             </DialogTitle>
           </DialogHeader>
           <div className="overflow-y-auto px-6 py-2 flex-1 min-h-0 space-y-4">
-            {viewingGeneric && (
-              <>
-                <div className="text-xs text-muted-foreground font-mono">
-                  generic_{viewingGeneric.id} · {viewingGeneric.sectionType}
-                </div>
-                {viewingGeneric.goalText && (
-                  <div className="bg-muted/40 border rounded-md p-3">
-                    <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1">
-                      Goal
-                    </div>
-                    <div className="text-sm">{viewingGeneric.goalText}</div>
-                  </div>
-                )}
-                {(() => {
-                  const blocks = Array.isArray(viewingGeneric.contentBlocks)
-                    ? (viewingGeneric.contentBlocks as GenericContentBlock[])
-                    : [];
-                  if (blocks.length === 0) {
-                    return (
-                      <div className="text-sm text-muted-foreground italic">
-                        No content blocks.
-                      </div>
-                    );
-                  }
-                  let promptIdx = 0;
-                  return blocks.map((b, i) => {
-                    if (b.type === "prompt") {
-                      promptIdx += 1;
-                      return (
-                        <div
-                          key={i}
-                          className="border rounded-md p-3 bg-primary/5"
-                        >
-                          <Badge
-                            className="text-[10px] uppercase tracking-widest mb-2"
-                            variant="default"
-                          >
-                            Prompt {promptIdx}
-                          </Badge>
-                          <pre className="font-mono text-xs whitespace-pre-wrap text-foreground">
-                            {b.content}
-                          </pre>
-                        </div>
-                      );
-                    }
-                    if (b.type === "text") {
-                      return (
-                        <div key={i} className="border rounded-md p-3">
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] uppercase tracking-widest mb-2"
-                          >
-                            Text
-                          </Badge>
-                          <div
-                            className="prose prose-sm max-w-none"
-                            // Server-side sanitized via sanitizeRichHtml on
-                            // admin write.
-                            dangerouslySetInnerHTML={{ __html: b.content ?? "" }}
-                          />
-                        </div>
-                      );
-                    }
-                    // callout / cards / steps / link / field — summary only.
-                    return (
-                      <div key={i} className="border rounded-md p-3">
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] uppercase tracking-widest"
-                        >
-                          {b.type}
-                        </Badge>
-                        {b.type === "guide" && <GuideBlockSummary block={b} />}
-                      </div>
-                    );
-                  });
-                })()}
-              </>
-            )}
+            {viewingGeneric&&<SectionPreview draft={viewingGeneric} library={library}/>}
           </div>
           <DialogFooter className="px-6 pb-6 pt-2 shrink-0 border-t bg-background">
             <Button

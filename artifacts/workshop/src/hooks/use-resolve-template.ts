@@ -64,7 +64,7 @@ export function useResolveTemplateParts(text: string): TemplatePart[] {
     // Prefer the participant's currently-typed value for a field in the
     // active section so the preview updates on every keystroke; fall back to
     // the saved answer (this section, or another referenced section).
-    const liveVal = live?.values[fieldKey];
+    const liveVal = live && (live.sectionId === sectionId || live.slug === sectionId) ? live.values[fieldKey] : undefined;
     const value =
       liveVal !== undefined
         ? liveVal

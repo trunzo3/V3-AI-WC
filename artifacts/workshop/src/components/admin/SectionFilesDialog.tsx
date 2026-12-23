@@ -184,7 +184,7 @@ export function SectionFilesDialog({
         <DialogHeader>
           <DialogTitle>Section files — {sectionTitle}</DialogTitle>
           <DialogDescription>
-            Upload files (PDF, etc.) for this section. Add a "Download button"
+            Upload files (PDF, etc.) for this section. Add a "File download"
             block to the section to let participants download one.
           </DialogDescription>
         </DialogHeader>
@@ -272,7 +272,7 @@ export function SectionFilesDialog({
                           </AlertDialogTitle>
                           <AlertDialogDescription>
                             Participants will no longer be able to download
-                            this file. Any "Download button" block pointing at
+                            this file. Any "File download" block pointing at
                             it will stop working.
                           </AlertDialogDescription>
                         </AlertDialogHeader>

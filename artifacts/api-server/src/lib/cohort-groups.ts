@@ -1,3 +1,4 @@
+import {replaceSection} from "./section-editor";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import {
   db,
@@ -159,18 +160,10 @@ export async function ensureLibraryTopics(): Promise<Map<number, number>> {
     await db.insert(libraryTopicsTable).values({ name, sortOrder: maxSort });
   }
   // Library sections without a topic take the one matching their default level.
-  for (const [level, topicId] of byLevel) {
-    await db
-      .update(genericSectionsTable)
-      .set({ topicId })
-      .where(and(isNull(genericSectionsTable.topicId), eq(genericSectionsTable.defaultLevel, level)));
-  }
-  // Anything with an out-of-range default level lands in the level-3 topic.
-  const fallback = byLevel.get(3)!;
-  await db
-    .update(genericSectionsTable)
-    .set({ topicId: fallback })
-    .where(isNull(genericSectionsTable.topicId));
+  await db.transaction(async tx=>{
+    const missing=await tx.select().from(genericSectionsTable).where(isNull(genericSectionsTable.topicId)).for('update');
+    for(const row of missing)await replaceSection(tx,row,{topicId:byLevel.get(row.defaultLevel)??byLevel.get(3)!});
+  });
   return byLevel;
 }
 

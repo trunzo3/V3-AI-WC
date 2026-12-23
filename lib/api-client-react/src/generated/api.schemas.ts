@@ -1117,7 +1117,18 @@ export interface AdminGenericSectionResponse {
   section: AdminGenericSection;
 }
 
+export interface SectionVersion {
+  id: number;
+  savedAt: string;
+  snapshot: AdminGenericSection;
+}
+
 export interface AdminGenericSectionRequest {
+  reviewChanges?: boolean;
+  originalPositions?: number[];
+  confirmedWarnings?: string[];
+  restoreVersion?: number;
+  expectedUpdate?: string;
   /** @minLength 1 */
   title: string;
   contentBlocks?: GenericContentBlock[];
@@ -1341,6 +1352,12 @@ export type DownloadAdminData200 = { [key: string]: unknown };
 export type GetPollResultsParams = {
   sectionId: string;
   blockIndex: number;
+};
+
+export type GetSectionEditor200 = {
+  counts: number[];
+  fileIds: number[];
+  versions: SectionVersion[];
 };
 
 export type AdminListCohortFormResponsesParams = {

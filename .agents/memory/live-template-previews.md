@@ -14,12 +14,6 @@ overlays these live values on top of saved notes. Build Your PRD's FormBlock alr
 its own local live assembly, so it was never affected — this brings template-based blocks
 to parity.
 
-**Decision:** the live overlay is keyed by fieldKey ONLY (not sectionId).
-**Why:** the section payload carries no slug (section.id = generic_N; templates reference
-by slug), and only one section renders at a time, so fieldKey is unambiguous for all real
-seeded content.
-**How to apply / caveat:** if you ever add a template that references
-`{{otherSection:fieldKey}}` while the ACTIVE section has a field with that same fieldKey,
-the live typed value would wrongly override the other section's saved value. If cross-section
-templates like that become common, switch the overlay to match on sectionId+fieldKey
-(which requires plumbing the section slug into the generic section payload).
+**Decision:** Only overlay typed values for the active section, by ID or slug.
+**Why:** Automatic keys from question wording often repeat across sections. A local answer must not replace an answer linked from another section with the same wording.
+**How to apply:** Check both same-section live typing and cross-section saved answers when changing template resolution.
