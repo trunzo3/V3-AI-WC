@@ -1284,7 +1284,7 @@ export interface AdminSettingUpsertRequest {
 }
 
 /**
- * Participant row. List endpoint also includes noteCount/unlockedCount; mutation endpoints return only the base participant fields.
+ * Participant row. List endpoint also includes workedSectionIds and unlockedCount; mutation endpoints return only the base participant fields.
  */
 export interface AdminParticipantSummary {
   id: number;
@@ -1294,11 +1294,20 @@ export interface AdminParticipantSummary {
   isActive: boolean;
   createdAt?: string | null;
   lastLoginAt?: string | null;
-  noteCount?: number;
+  workedSectionIds?: string[];
   unlockedCount?: number;
 }
 
+export type AdminParticipantListResponseSectionsItem = {
+  sectionId: string;
+  title: string;
+  groupId: number;
+  groupName: string;
+  removed: boolean;
+};
+
 export interface AdminParticipantListResponse {
+  sections: AdminParticipantListResponseSectionsItem[];
   participants: AdminParticipantSummary[];
 }
 

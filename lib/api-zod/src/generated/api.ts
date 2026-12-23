@@ -3620,13 +3620,22 @@ export const AdminUpsertSettingResponse = zod.object({
 });
 
 /**
- * @summary List participants in a cohort with note + unlock counts
+ * @summary List participants with worked section IDs and cohort section metadata
  */
 export const AdminListCohortParticipantsParams = zod.object({
   cohortId: zod.coerce.number().describe("Numeric cohort id"),
 });
 
 export const AdminListCohortParticipantsResponse = zod.object({
+  sections: zod.array(
+    zod.object({
+      sectionId: zod.string(),
+      title: zod.string(),
+      groupId: zod.number(),
+      groupName: zod.string(),
+      removed: zod.boolean(),
+    }),
+  ),
   participants: zod.array(
     zod
       .object({
@@ -3637,11 +3646,11 @@ export const AdminListCohortParticipantsResponse = zod.object({
         isActive: zod.boolean(),
         createdAt: zod.coerce.date().nullish(),
         lastLoginAt: zod.coerce.date().nullish(),
-        noteCount: zod.number().optional(),
+        workedSectionIds: zod.array(zod.string()).optional(),
         unlockedCount: zod.number().optional(),
       })
       .describe(
-        "Participant row. List endpoint also includes noteCount\/unlockedCount; mutation endpoints return only the base participant fields.",
+        "Participant row. List endpoint also includes workedSectionIds and unlockedCount; mutation endpoints return only the base participant fields.",
       ),
   ),
 });
@@ -3667,11 +3676,11 @@ export const AdminSetParticipantActiveResponse = zod.object({
       isActive: zod.boolean(),
       createdAt: zod.coerce.date().nullish(),
       lastLoginAt: zod.coerce.date().nullish(),
-      noteCount: zod.number().optional(),
+      workedSectionIds: zod.array(zod.string()).optional(),
       unlockedCount: zod.number().optional(),
     })
     .describe(
-      "Participant row. List endpoint also includes noteCount\/unlockedCount; mutation endpoints return only the base participant fields.",
+      "Participant row. List endpoint also includes workedSectionIds and unlockedCount; mutation endpoints return only the base participant fields.",
     ),
 });
 

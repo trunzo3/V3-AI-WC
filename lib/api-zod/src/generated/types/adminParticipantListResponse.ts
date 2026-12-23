@@ -13,8 +13,10 @@ All participant endpoints require an authenticated session cookie
 
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminParticipantListResponseSectionsItem } from "./adminParticipantListResponseSectionsItem";
 import type { AdminParticipantSummary } from "./adminParticipantSummary";
 
 export interface AdminParticipantListResponse {
+  sections: AdminParticipantListResponseSectionsItem[];
   participants: AdminParticipantSummary[];
 }

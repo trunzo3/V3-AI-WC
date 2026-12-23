@@ -1,3 +1,4 @@
+import { participantWork } from "../lib/participant-work";
 import {editorInfo,editSection} from "../lib/section-editor";
 import {GetSectionEditorParams,GetSectionEditorResponse} from "@workspace/api-zod";
 import { getCohortLevelNames } from "../lib/cohort-level-names";
@@ -2460,23 +2461,8 @@ router.get(
       .from(participantsTable)
       .where(eq(participantsTable.cohortId, cohortId));
 
-    if (participants.length === 0) {
-      res.json({ participants: [] });
-      return;
-    }
     const ids = participants.map((p) => p.id);
-
-    const noteCounts = await db
-      .select({
-        participantId: notesTable.participantId,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(notesTable)
-      .where(inArray(notesTable.participantId, ids))
-      .groupBy(notesTable.participantId);
-    const noteCountMap = new Map(
-      noteCounts.map((c) => [c.participantId, c.count] as const),
-    );
+    const { byPerson, sections } = await participantWork(cohortId);
 
     const unlockedCounts = await db
       .select({
@@ -2492,9 +2478,10 @@ router.get(
 
     res.set("Cache-Control", "no-store");
     res.json({
+      sections,
       participants: participants.map((p) => ({
         ...p,
-        noteCount: noteCountMap.get(p.id) ?? 0,
+        workedSectionIds: [...(byPerson.get(p.id) ?? [])],
         unlockedCount: unlockedCountMap.get(p.id) ?? 0,
       })),
     });

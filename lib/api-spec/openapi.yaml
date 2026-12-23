@@ -1335,7 +1335,7 @@ paths:
     get:
       operationId: adminListCohortParticipants
       tags: [admin-participants]
-      summary: List participants in a cohort with note + unlock counts
+      summary: List participants with worked section IDs and cohort section metadata
       responses:
         "200":
           description: Participants
@@ -3098,7 +3098,7 @@ components:
 
     AdminParticipantSummary:
       type: object
-      description: Participant row. List endpoint also includes noteCount/unlockedCount; mutation endpoints return only the base participant fields.
+      description: Participant row. List endpoint also includes workedSectionIds and unlockedCount; mutation endpoints return only the base participant fields.
       required: [id, name, email, cohortId, isActive]
       properties:
         id: { type: integer }
@@ -3114,13 +3114,26 @@ components:
           type: string
           format: date-time
           nullable: true
-        noteCount: { type: integer }
+        workedSectionIds:
+          type: array
+          items: { type: string }
         unlockedCount: { type: integer }
 
     AdminParticipantListResponse:
       type: object
-      required: [participants]
+      required: [participants, sections]
       properties:
+        sections:
+          type: array
+          items:
+            type: object
+            required: [sectionId, title, groupId, groupName, removed]
+            properties:
+              sectionId: { type: string }
+              title: { type: string }
+              groupId: { type: integer }
+              groupName: { type: string }
+              removed: { type: boolean }
         participants:
           type: array
           items: { $ref: "#/components/schemas/AdminParticipantSummary" }

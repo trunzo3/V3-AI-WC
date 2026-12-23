@@ -336,3 +336,31 @@ mtime_ms = 1798063053755
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/9068110b-ba53-4c31-bc78-9b8bfc8df154/044bdeb8-bd79-4ff4-8104-7b618c98668d"
 storage_version_token = "1798063290002910"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "lgQr2GtKBH5A5lFEfgDhV"
+uri = "file://generated-artifacts/participants.jpg"
+type = "image"
+title = "Participants screen"
+description = "Development Participants tab using the test cohort’s sample response."
+logical_id = "29654f48-b959-47bd-bd68-a3e5d457092e"
+content_hash = "sha256:8c822728938fc6ed40e4ad57f6d8a6ed02d44ef241a7df84479d748d43704d19"
+size = 34026
+mtime_ms = 1798065285747
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/29654f48-b959-47bd-bd68-a3e5d457092e/2cf64a76-d48a-466b-bbab-d4906e42f966"
+storage_version_token = "1798065300651288"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "97NpSIVOQMn2a5AFNLDN_"
+uri = "file://generated-artifacts/sections-worked.jpg"
+type = "image"
+title = "Sections worked in by group"
+description = "Development Participants tab using the test cohort’s sample response."
+logical_id = "57dde299-8788-47e5-98b8-f27fff9d7261"
+content_hash = "sha256:67256839400c69241a453ba5bb09d8caade6f671aaa3612bf0a177bd82a8aa60"
+size = 34149
+mtime_ms = 1798065287003
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/57dde299-8788-47e5-98b8-f27fff9d7261/3551623f-cbd1-4e6e-8064-cabfcb866b71"
+storage_version_token = "1798065301200244"
+content_type = "image/jpeg"

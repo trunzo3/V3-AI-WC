@@ -6816,7 +6816,7 @@ export const useAdminUpsertSetting = <
 };
 
 /**
- * @summary List participants in a cohort with note + unlock counts
+ * @summary List participants with worked section IDs and cohort section metadata
  */
 export const getAdminListCohortParticipantsUrl = (cohortId: number) => {
   return `/api/admin/cohorts/${cohortId}/participants`;
@@ -6882,7 +6882,7 @@ export type AdminListCohortParticipantsQueryError =
   ErrorType<UnauthorizedResponse>;
 
 /**
- * @summary List participants in a cohort with note + unlock counts
+ * @summary List participants with worked section IDs and cohort section metadata
  */
 
 export function useAdminListCohortParticipants<

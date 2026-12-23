@@ -15,7 +15,7 @@ All participant endpoints require an authenticated session cookie
  */
 
 /**
- * Participant row. List endpoint also includes noteCount/unlockedCount; mutation endpoints return only the base participant fields.
+ * Participant row. List endpoint also includes workedSectionIds and unlockedCount; mutation endpoints return only the base participant fields.
  */
 export interface AdminParticipantSummary {
   id: number;
@@ -25,6 +25,6 @@ export interface AdminParticipantSummary {
   isActive: boolean;
   createdAt?: Date | null;
   lastLoginAt?: Date | null;
-  noteCount?: number;
+  workedSectionIds?: string[];
   unlockedCount?: number;
 }

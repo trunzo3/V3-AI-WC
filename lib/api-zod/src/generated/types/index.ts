@@ -79,6 +79,7 @@ export * from "./adminNonRespondersResponseKind";
 export * from "./adminNonRespondersResponseParticipantsItem";
 export * from "./adminParticipantActiveRequest";
 export * from "./adminParticipantListResponse";
+export * from "./adminParticipantListResponseSectionsItem";
 export * from "./adminParticipantResponse";
 export * from "./adminParticipantSummary";
 export * from "./adminPollResponse";
