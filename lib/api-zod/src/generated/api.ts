@@ -120,6 +120,12 @@ export const GetCurrentParticipantResponse = zod.object({
         workbookTitle: zod.string().optional(),
         workbookSubtitle: zod.string().optional(),
         workbookBrand: zod.string().optional(),
+        guide: zod
+          .string()
+          .optional()
+          .describe(
+            "JSON text of a guide's home page, routes, meeting card and reference files. Kept as text so key order survives. When present, the participant app shows the guide screens.\n",
+          ),
       })
       .optional(),
     id: zod.number(),
@@ -237,7 +243,53 @@ export const ListSectionsResponse = zod.object({
                   "recap",
                   "image",
                   "poll",
+                  "guide",
                 ]),
+                module: zod
+                  .record(zod.string(), zod.unknown())
+                  .optional()
+                  .describe(
+                    "For guide blocks - one authored guide module, stored unchanged.",
+                  ),
+                files: zod
+                  .record(zod.string(), zod.number())
+                  .optional()
+                  .describe(
+                    "For guide blocks - authored image path to section file id.",
+                  ),
+                placements: zod
+                  .array(
+                    zod.object({
+                      step: zod.string(),
+                      shot: zod.string(),
+                      spot: zod
+                        .enum(["after", "above", "below", "link", "fallback"])
+                        .describe(
+                          "after = after the instruction sentence ending with `text`; above\/below = next to the copy box labeled `text`; link = under the link labeled `text`; fallback = under the fallback text.\n",
+                        ),
+                      text: zod.string().optional(),
+                      panel: zod
+                        .string()
+                        .optional()
+                        .describe(
+                          "Label of the collapsed panel that holds the screenshot.",
+                        ),
+                    }),
+                  )
+                  .optional()
+                  .describe(
+                    "For guide blocks - where each screenshot sits in its step.",
+                  ),
+                shotTitles: zod
+                  .record(zod.string(), zod.string())
+                  .optional()
+                  .describe("For guide blocks - screenshot id to title."),
+                options: zod
+                  .record(zod.string(), zod.unknown())
+                  .optional()
+                  .describe(
+                    "For guide blocks - per-step display options written by the import.",
+                  ),
                 content: zod.string().optional(),
                 label: zod.string().optional(),
                 buttonLabel: zod.string().optional(),
@@ -886,6 +938,12 @@ export const AdminListCohortsResponse = zod.object({
           workbookTitle: zod.string().optional(),
           workbookSubtitle: zod.string().optional(),
           workbookBrand: zod.string().optional(),
+          guide: zod
+            .string()
+            .optional()
+            .describe(
+              "JSON text of a guide's home page, routes, meeting card and reference files. Kept as text so key order survives. When present, the participant app shows the guide screens.\n",
+            ),
         })
         .optional(),
       id: zod.number(),
@@ -965,6 +1023,12 @@ export const AdminCreateCohortBody = zod.object({
       workbookTitle: zod.string().optional(),
       workbookSubtitle: zod.string().optional(),
       workbookBrand: zod.string().optional(),
+      guide: zod
+        .string()
+        .optional()
+        .describe(
+          "JSON text of a guide's home page, routes, meeting card and reference files. Kept as text so key order survives. When present, the participant app shows the guide screens.\n",
+        ),
     })
     .optional(),
   name: zod.string().min(1),
@@ -1027,6 +1091,12 @@ export const AdminGetCohortResponse = zod.object({
         workbookTitle: zod.string().optional(),
         workbookSubtitle: zod.string().optional(),
         workbookBrand: zod.string().optional(),
+        guide: zod
+          .string()
+          .optional()
+          .describe(
+            "JSON text of a guide's home page, routes, meeting card and reference files. Kept as text so key order survives. When present, the participant app shows the guide screens.\n",
+          ),
       })
       .optional(),
     id: zod.number(),
@@ -1103,6 +1173,12 @@ export const AdminUpdateCohortBody = zod.object({
       workbookTitle: zod.string().optional(),
       workbookSubtitle: zod.string().optional(),
       workbookBrand: zod.string().optional(),
+      guide: zod
+        .string()
+        .optional()
+        .describe(
+          "JSON text of a guide's home page, routes, meeting card and reference files. Kept as text so key order survives. When present, the participant app shows the guide screens.\n",
+        ),
     })
     .optional(),
   name: zod.string().min(1).optional(),
@@ -1154,6 +1230,12 @@ export const AdminUpdateCohortResponse = zod.object({
         workbookTitle: zod.string().optional(),
         workbookSubtitle: zod.string().optional(),
         workbookBrand: zod.string().optional(),
+        guide: zod
+          .string()
+          .optional()
+          .describe(
+            "JSON text of a guide's home page, routes, meeting card and reference files. Kept as text so key order survives. When present, the participant app shows the guide screens.\n",
+          ),
       })
       .optional(),
     id: zod.number(),
@@ -1513,7 +1595,53 @@ export const AdminListGenericSectionsResponse = zod.object({
               "recap",
               "image",
               "poll",
+              "guide",
             ]),
+            module: zod
+              .record(zod.string(), zod.unknown())
+              .optional()
+              .describe(
+                "For guide blocks - one authored guide module, stored unchanged.",
+              ),
+            files: zod
+              .record(zod.string(), zod.number())
+              .optional()
+              .describe(
+                "For guide blocks - authored image path to section file id.",
+              ),
+            placements: zod
+              .array(
+                zod.object({
+                  step: zod.string(),
+                  shot: zod.string(),
+                  spot: zod
+                    .enum(["after", "above", "below", "link", "fallback"])
+                    .describe(
+                      "after = after the instruction sentence ending with `text`; above\/below = next to the copy box labeled `text`; link = under the link labeled `text`; fallback = under the fallback text.\n",
+                    ),
+                  text: zod.string().optional(),
+                  panel: zod
+                    .string()
+                    .optional()
+                    .describe(
+                      "Label of the collapsed panel that holds the screenshot.",
+                    ),
+                }),
+              )
+              .optional()
+              .describe(
+                "For guide blocks - where each screenshot sits in its step.",
+              ),
+            shotTitles: zod
+              .record(zod.string(), zod.string())
+              .optional()
+              .describe("For guide blocks - screenshot id to title."),
+            options: zod
+              .record(zod.string(), zod.unknown())
+              .optional()
+              .describe(
+                "For guide blocks - per-step display options written by the import.",
+              ),
             content: zod.string().optional(),
             label: zod.string().optional(),
             buttonLabel: zod.string().optional(),
@@ -1792,7 +1920,53 @@ export const AdminCreateGenericSectionBody = zod.object({
             "recap",
             "image",
             "poll",
+            "guide",
           ]),
+          module: zod
+            .record(zod.string(), zod.unknown())
+            .optional()
+            .describe(
+              "For guide blocks - one authored guide module, stored unchanged.",
+            ),
+          files: zod
+            .record(zod.string(), zod.number())
+            .optional()
+            .describe(
+              "For guide blocks - authored image path to section file id.",
+            ),
+          placements: zod
+            .array(
+              zod.object({
+                step: zod.string(),
+                shot: zod.string(),
+                spot: zod
+                  .enum(["after", "above", "below", "link", "fallback"])
+                  .describe(
+                    "after = after the instruction sentence ending with `text`; above\/below = next to the copy box labeled `text`; link = under the link labeled `text`; fallback = under the fallback text.\n",
+                  ),
+                text: zod.string().optional(),
+                panel: zod
+                  .string()
+                  .optional()
+                  .describe(
+                    "Label of the collapsed panel that holds the screenshot.",
+                  ),
+              }),
+            )
+            .optional()
+            .describe(
+              "For guide blocks - where each screenshot sits in its step.",
+            ),
+          shotTitles: zod
+            .record(zod.string(), zod.string())
+            .optional()
+            .describe("For guide blocks - screenshot id to title."),
+          options: zod
+            .record(zod.string(), zod.unknown())
+            .optional()
+            .describe(
+              "For guide blocks - per-step display options written by the import.",
+            ),
           content: zod.string().optional(),
           label: zod.string().optional(),
           buttonLabel: zod.string().optional(),
@@ -2113,7 +2287,53 @@ export const AdminUpdateGenericSectionBody = zod.object({
             "recap",
             "image",
             "poll",
+            "guide",
           ]),
+          module: zod
+            .record(zod.string(), zod.unknown())
+            .optional()
+            .describe(
+              "For guide blocks - one authored guide module, stored unchanged.",
+            ),
+          files: zod
+            .record(zod.string(), zod.number())
+            .optional()
+            .describe(
+              "For guide blocks - authored image path to section file id.",
+            ),
+          placements: zod
+            .array(
+              zod.object({
+                step: zod.string(),
+                shot: zod.string(),
+                spot: zod
+                  .enum(["after", "above", "below", "link", "fallback"])
+                  .describe(
+                    "after = after the instruction sentence ending with `text`; above\/below = next to the copy box labeled `text`; link = under the link labeled `text`; fallback = under the fallback text.\n",
+                  ),
+                text: zod.string().optional(),
+                panel: zod
+                  .string()
+                  .optional()
+                  .describe(
+                    "Label of the collapsed panel that holds the screenshot.",
+                  ),
+              }),
+            )
+            .optional()
+            .describe(
+              "For guide blocks - where each screenshot sits in its step.",
+            ),
+          shotTitles: zod
+            .record(zod.string(), zod.string())
+            .optional()
+            .describe("For guide blocks - screenshot id to title."),
+          options: zod
+            .record(zod.string(), zod.unknown())
+            .optional()
+            .describe(
+              "For guide blocks - per-step display options written by the import.",
+            ),
           content: zod.string().optional(),
           label: zod.string().optional(),
           buttonLabel: zod.string().optional(),
@@ -2400,7 +2620,53 @@ export const AdminUpdateGenericSectionResponse = zod.object({
             "recap",
             "image",
             "poll",
+            "guide",
           ]),
+          module: zod
+            .record(zod.string(), zod.unknown())
+            .optional()
+            .describe(
+              "For guide blocks - one authored guide module, stored unchanged.",
+            ),
+          files: zod
+            .record(zod.string(), zod.number())
+            .optional()
+            .describe(
+              "For guide blocks - authored image path to section file id.",
+            ),
+          placements: zod
+            .array(
+              zod.object({
+                step: zod.string(),
+                shot: zod.string(),
+                spot: zod
+                  .enum(["after", "above", "below", "link", "fallback"])
+                  .describe(
+                    "after = after the instruction sentence ending with `text`; above\/below = next to the copy box labeled `text`; link = under the link labeled `text`; fallback = under the fallback text.\n",
+                  ),
+                text: zod.string().optional(),
+                panel: zod
+                  .string()
+                  .optional()
+                  .describe(
+                    "Label of the collapsed panel that holds the screenshot.",
+                  ),
+              }),
+            )
+            .optional()
+            .describe(
+              "For guide blocks - where each screenshot sits in its step.",
+            ),
+          shotTitles: zod
+            .record(zod.string(), zod.string())
+            .optional()
+            .describe("For guide blocks - screenshot id to title."),
+          options: zod
+            .record(zod.string(), zod.unknown())
+            .optional()
+            .describe(
+              "For guide blocks - per-step display options written by the import.",
+            ),
           content: zod.string().optional(),
           label: zod.string().optional(),
           buttonLabel: zod.string().optional(),

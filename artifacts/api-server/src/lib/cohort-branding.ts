@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { guideSettingSchema } from "./guide";
 
 const link = z.string().trim().max(2000).refine(
   (value) => !value || /^https?:\/\//i.test(value) && URL.canParse(value),
@@ -16,4 +17,5 @@ export const cohortSettingsSchema = z.object({
     link: link.optional(),
   })).max(2).optional(),
   facilitatorMessageHeading: z.string().max(200).optional(),
+  guide: guideSettingSchema.optional(),
 }).catchall(z.unknown());

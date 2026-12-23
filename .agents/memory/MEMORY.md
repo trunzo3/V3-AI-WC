@@ -21,3 +21,4 @@
 - [Sprint Week 2](sprint-cohort-content-rules.md) — Week 2 was added to AGENT75 on Dec 16, 2026, built from Week2_Walkthrough_Steps_V20261216A.md.
 - [Sprint numbering](sprint-cohort-content-rules.md) — On Dec 16, 2026, AGENT75 got a Before Week 1 group and each group's numbering now starts at 1.
 - [Cohort message updates](sprint-cohort-content-rules.md) — preserve the existing home message explicitly when updating the facilitator message.
+- [Guide cohorts](guide-cohorts.md) — imported guide content stays in the ignored package and DB only (public repo); settings.guide is JSON text to keep key order.

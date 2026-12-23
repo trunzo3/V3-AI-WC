@@ -66,6 +66,7 @@ import {
 } from "@/components/admin/SectionFilesDialog";
 import { CohortGroupsEditor } from "@/components/admin/CohortGroupsEditor";
 import { LibraryTopicsEditor } from "@/components/admin/LibraryTopicsEditor";
+import { GuideBlockSummary } from "@/components/admin/GuideBlockSummary";
 import { PollBlockEditor, newPollQuestion } from "@/components/admin/PollBlockEditor";
 import {
   DropdownMenu,
@@ -1229,7 +1230,7 @@ export function SectionsTab({ cohortId }: Props) {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                disabled={idx === 0}
+                                disabled={idx === 0 || block.type === "guide"}
                                 onClick={() => moveBlock(idx, -1)}
                                 data-testid={`button-block-up-${idx}`}
                                 aria-label="Move block up"
@@ -1239,14 +1240,14 @@ export function SectionsTab({ cohortId }: Props) {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                disabled={last}
+                                disabled={last || block.type === "guide"}
                                 onClick={() => moveBlock(idx, 1)}
                                 data-testid={`button-block-down-${idx}`}
                                 aria-label="Move block down"
                               >
                                 <ArrowDown className="w-4 h-4" />
                               </Button>
-                              <Button
+                              {block.type !== "guide" && <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => removeBlock(idx)}
@@ -1254,9 +1255,10 @@ export function SectionsTab({ cohortId }: Props) {
                                 aria-label="Remove block"
                               >
                                 <X className="w-4 h-4 text-destructive" />
-                              </Button>
+                              </Button>}
                             </div>
                           </div>
+                          {block.type === "guide" && <GuideBlockSummary block={block} />}
                           {block.type === "text" && (
                             <RichTextEditor
                               value={block.content ?? ""}
@@ -2861,6 +2863,7 @@ export function SectionsTab({ cohortId }: Props) {
                         >
                           {b.type}
                         </Badge>
+                        {b.type === "guide" && <GuideBlockSummary block={b} />}
                       </div>
                     );
                   });

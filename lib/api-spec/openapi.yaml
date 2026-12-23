@@ -1557,6 +1557,12 @@ components:
         workbookTitle: { type: string }
         workbookSubtitle: { type: string }
         workbookBrand: { type: string }
+        guide:
+          type: string
+          description: >
+            JSON text of a guide's home page, routes, meeting card and reference
+            files. Kept as text so key order survives. When present, the
+            participant app shows the guide screens.
     Cohort:
       type: object
       required: [id, name, facilitatorMessage, tierAccess, audienceType]
@@ -1677,7 +1683,27 @@ components:
       properties:
         type:
           type: string
-          enum: [text, prompt, callout, cards, steps, link, field, form, download, recap, image, poll]
+          enum: [text, prompt, callout, cards, steps, link, field, form, download, recap, image, poll, guide]
+        module:
+          type: object
+          additionalProperties: true
+          description: For guide blocks - one authored guide module, stored unchanged.
+        files:
+          type: object
+          additionalProperties: { type: integer }
+          description: For guide blocks - authored image path to section file id.
+        placements:
+          type: array
+          description: For guide blocks - where each screenshot sits in its step.
+          items: { $ref: "#/components/schemas/GuidePlacement" }
+        shotTitles:
+          type: object
+          additionalProperties: { type: string }
+          description: For guide blocks - screenshot id to title.
+        options:
+          type: object
+          additionalProperties: true
+          description: For guide blocks - per-step display options written by the import.
         content: { type: string }
         label: { type: string }
         buttonLabel: { type: string }
@@ -1817,6 +1843,24 @@ components:
             For recap blocks: the fields to display from the source section.
             Empty answers are omitted at render time.
           items: { $ref: "#/components/schemas/RecapField" }
+
+    GuidePlacement:
+      type: object
+      required: [step, shot, spot]
+      properties:
+        step: { type: string }
+        shot: { type: string }
+        spot:
+          type: string
+          enum: [after, above, below, link, fallback]
+          description: >
+            after = after the instruction sentence ending with `text`;
+            above/below = next to the copy box labeled `text`; link = under
+            the link labeled `text`; fallback = under the fallback text.
+        text: { type: string }
+        panel:
+          type: string
+          description: Label of the collapsed panel that holds the screenshot.
 
     RecapField:
       type: object

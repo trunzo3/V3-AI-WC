@@ -25,5 +25,8 @@ export interface CohortSettings {
   workbookTitle?: string;
   workbookSubtitle?: string;
   workbookBrand?: string;
+  /** JSON text of a guide's home page, routes, meeting card and reference files. Kept as text so key order survives. When present, the participant app shows the guide screens.
+   */
+  guide?: string;
   [key: string]: unknown;
 }

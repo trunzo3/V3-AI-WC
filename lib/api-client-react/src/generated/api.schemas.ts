@@ -96,6 +96,9 @@ export interface CohortSettings {
   workbookTitle?: string;
   workbookSubtitle?: string;
   workbookBrand?: string;
+  /** JSON text of a guide's home page, routes, meeting card and reference files. Kept as text so key order survives. When present, the participant app shows the guide screens.
+   */
+  guide?: string;
   [key: string]: unknown;
 }
 
@@ -185,7 +188,34 @@ export const GenericContentBlockType = {
   recap: "recap",
   image: "image",
   poll: "poll",
+  guide: "guide",
 } as const;
+
+/**
+ * after = after the instruction sentence ending with `text`; above/below = next to the copy box labeled `text`; link = under the link labeled `text`; fallback = under the fallback text.
+
+ */
+export type GuidePlacementSpot =
+  (typeof GuidePlacementSpot)[keyof typeof GuidePlacementSpot];
+
+export const GuidePlacementSpot = {
+  after: "after",
+  above: "above",
+  below: "below",
+  link: "link",
+  fallback: "fallback",
+} as const;
+
+export interface GuidePlacement {
+  step: string;
+  shot: string;
+  /** after = after the instruction sentence ending with `text`; above/below = next to the copy box labeled `text`; link = under the link labeled `text`; fallback = under the fallback text.
+   */
+  spot: GuidePlacementSpot;
+  text?: string;
+  /** Label of the collapsed panel that holds the screenshot. */
+  panel?: string;
+}
 
 export type GenericContentBlockVariant =
   (typeof GenericContentBlockVariant)[keyof typeof GenericContentBlockVariant];
@@ -284,11 +314,41 @@ export interface RecapField {
 }
 
 /**
+ * For guide blocks - one authored guide module, stored unchanged.
+ */
+export type GenericContentBlockModule = { [key: string]: unknown };
+
+/**
+ * For guide blocks - authored image path to section file id.
+ */
+export type GenericContentBlockFiles = { [key: string]: number };
+
+/**
+ * For guide blocks - screenshot id to title.
+ */
+export type GenericContentBlockShotTitles = { [key: string]: string };
+
+/**
+ * For guide blocks - per-step display options written by the import.
+ */
+export type GenericContentBlockOptions = { [key: string]: unknown };
+
+/**
  * One block of a generic section body. `type` discriminates the shape: text/prompt use `content`; callout uses `variant`, `title?`, `content`; cards uses `columns` + `cards`; steps uses `ordered` + `items`; link uses `url` + `label` + `style`; field uses `fieldKey`, `label`, `placeholder?`, `helpText?`, `prefill?`, `multiline`; form uses `fields` + `buttonLabel` + `copyStyle`; download uses `fileId` + `label?`. Prompt `content` and field `prefill` may contain `{{sectionId:fieldKey}}` placeholders, resolved client-side to the participant's own saved answer in that section/field (empty string if unsaved).
 
  */
 export interface GenericContentBlock {
   type: GenericContentBlockType;
+  /** For guide blocks - one authored guide module, stored unchanged. */
+  module?: GenericContentBlockModule;
+  /** For guide blocks - authored image path to section file id. */
+  files?: GenericContentBlockFiles;
+  /** For guide blocks - where each screenshot sits in its step. */
+  placements?: GuidePlacement[];
+  /** For guide blocks - screenshot id to title. */
+  shotTitles?: GenericContentBlockShotTitles;
+  /** For guide blocks - per-step display options written by the import. */
+  options?: GenericContentBlockOptions;
   content?: string;
   label?: string;
   buttonLabel?: string;

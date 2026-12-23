@@ -98,3 +98,59 @@ mtime_ms = 1796856482756
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/e7158c7b-177d-430e-ae07-4fee89343c6d/3affcc50-9e3c-43ea-8fa1-0ef5e0d10448"
 storage_version_token = "1796856487179397"
 content_type = "text/markdown"
+
+[[outputs]]
+id = "iVXRE7P1nseok-5GUEFGh"
+uri = "file://generated-artifacts/guide-draft/home-1280.png"
+type = "image"
+title = "Home on desktop"
+description = "Home on desktop, from the development draft."
+logical_id = "18af6e98-23f3-4acb-bfae-12dd59bcf534"
+content_hash = "sha256:5a3fbef55d8f7df26884718c1558c5763c2ee3af83f7b554dd2b8021aebf8164"
+size = 115945
+mtime_ms = 1798052438273
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/18af6e98-23f3-4acb-bfae-12dd59bcf534/8a59222c-4b75-44c5-a913-bcc483a766a4"
+storage_version_token = "1798052631619035"
+content_type = "image/png"
+
+[[outputs]]
+id = "Rs7LEAepkciI1HdlVW3KN"
+uri = "file://generated-artifacts/guide-draft/create-project-1280.png"
+type = "image"
+title = "Create project step on desktop"
+description = "Create project step on desktop, from the development draft."
+logical_id = "7e2db670-be04-451e-96a7-f2e864382e28"
+content_hash = "sha256:9b121be477e6d0db64c521fc293fb4a3ab28b86523e7276b6f5d309e8b6ffeed"
+size = 118746
+mtime_ms = 1798052443405
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/7e2db670-be04-451e-96a7-f2e864382e28/d67a6b78-6452-42fa-8bc9-deca155b4cd1"
+storage_version_token = "1798052632204743"
+content_type = "image/png"
+
+[[outputs]]
+id = "suMAO7GNUbpBmfA1sUy-J"
+uri = "file://generated-artifacts/guide-draft/create-project-390.png"
+type = "image"
+title = "Create project step at 390 px"
+description = "Create project step at 390 px, from the development draft."
+logical_id = "be116ba9-9701-418a-8066-1520a6f2a091"
+content_hash = "sha256:3108af635e75ded5b7b9d5f738ace2dc5a626cef2c9aaf50504129773320b8f2"
+size = 93640
+mtime_ms = 1798052492241
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/be116ba9-9701-418a-8066-1520a6f2a091/a774c331-29be-4938-a034-75175c0edaab"
+storage_version_token = "1798052632785253"
+content_type = "image/png"
+
+[[outputs]]
+id = "Q1QSHT2uo0s0r35RbZ48t"
+uri = "file://generated-artifacts/guide-draft/contents-390.png"
+type = "image"
+title = "Contents at 390 px"
+description = "Contents at 390 px, from the development draft."
+logical_id = "10ad2392-126f-4746-8b07-2275f8beaf1c"
+content_hash = "sha256:b25f7e1638da441e9001eebb905e5e9e9e6c9781c3a0fa6b0ab11d357d22bc9a"
+size = 133478
+mtime_ms = 1798052487273
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/10ad2392-126f-4746-8b07-2275f8beaf1c/b970b89e-7ba8-4df3-bcde-4f9f16e7fe03"
+storage_version_token = "1798052633328738"
+content_type = "image/png"

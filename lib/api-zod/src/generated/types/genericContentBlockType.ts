@@ -30,4 +30,5 @@ export const GenericContentBlockType = {
   recap: "recap",
   image: "image",
   poll: "poll",
+  guide: "guide",
 } as const;

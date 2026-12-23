@@ -17,11 +17,16 @@ import type { GenericBlockItem } from "./genericBlockItem";
 import type { GenericContentBlockAlignment } from "./genericContentBlockAlignment";
 import type { GenericContentBlockColumns } from "./genericContentBlockColumns";
 import type { GenericContentBlockCopyStyle } from "./genericContentBlockCopyStyle";
+import type { GenericContentBlockFiles } from "./genericContentBlockFiles";
+import type { GenericContentBlockModule } from "./genericContentBlockModule";
+import type { GenericContentBlockOptions } from "./genericContentBlockOptions";
+import type { GenericContentBlockShotTitles } from "./genericContentBlockShotTitles";
 import type { GenericContentBlockStyle } from "./genericContentBlockStyle";
 import type { GenericContentBlockType } from "./genericContentBlockType";
 import type { GenericContentBlockVariant } from "./genericContentBlockVariant";
 import type { GenericFormField } from "./genericFormField";
 import type { GenericPollQuestion } from "./genericPollQuestion";
+import type { GuidePlacement } from "./guidePlacement";
 import type { RecapField } from "./recapField";
 
 /**
@@ -30,6 +35,16 @@ import type { RecapField } from "./recapField";
  */
 export interface GenericContentBlock {
   type: GenericContentBlockType;
+  /** For guide blocks - one authored guide module, stored unchanged. */
+  module?: GenericContentBlockModule;
+  /** For guide blocks - authored image path to section file id. */
+  files?: GenericContentBlockFiles;
+  /** For guide blocks - where each screenshot sits in its step. */
+  placements?: GuidePlacement[];
+  /** For guide blocks - screenshot id to title. */
+  shotTitles?: GenericContentBlockShotTitles;
+  /** For guide blocks - per-step display options written by the import. */
+  options?: GenericContentBlockOptions;
   content?: string;
   label?: string;
   buttonLabel?: string;

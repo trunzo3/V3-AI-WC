@@ -232,6 +232,12 @@ Required env vars (managed via Replit Secrets):
   except resolving `{{key:field}}` copy-box links to `{{generic_N:field}}`.
   AGENT is on the keep list of `delete-cohorts.mjs` (which refuses to run
   while any keep code is missing from the target).
+- `[API_BASE=https://host] [APPLY=1] node scripts/guide-import.mjs <package-folder> <cohort-code>`
+  (dry run by default, safe to rerun) — imports an authored guide into its own
+  cohort: one `guide` block per section plus `settings.guide` (JSON text). When
+  `settings.guide` is present, Home and Workshop show the guide screens
+  (`components/guide/`) with no polling, unlock box or Feedback button. Guide
+  content stays in the package folder and database, never in tracked files.
 - `[API_BASE=https://host] [APPLY=1] [KEEP_CODES=A,B] node scripts/delete-cohorts.mjs`
   — deletes every cohort not in the keep list (default: TEST-NG, SCZ,
   T4DAY5, DAVIS, AI301SVP) via the admin API: participants first (cascades

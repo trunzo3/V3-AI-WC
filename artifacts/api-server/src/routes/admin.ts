@@ -1,5 +1,6 @@
 import { getCohortLevelNames } from "../lib/cohort-level-names";
 import { cohortSettingsSchema } from "../lib/cohort-branding";
+import { guideBlockSchema, remapGuideBlockFiles, remapGuideSettingFiles } from "../lib/guide";
 import { Router, type IRouter } from "express";
 import { z } from "zod/v4";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
@@ -626,6 +627,9 @@ router.post("/admin/cohorts/:id/duplicate", requireAdmin, async (req, res) => {
       // (section_files is keyed by section id, and files are stored inline),
       // and download/image blocks are rewritten to the cloned file ids.
       const remap = new Map<number, string>();
+      // Every file cloned by this duplicate, across all sections: guide blocks
+      // may use a file attached to another section.
+      const allFileIds = new Map<number, number>();
       let genericSectionsCopied = 0;
       for (const g of generics) {
         if (g.slug) {
@@ -673,6 +677,7 @@ router.post("/admin/cohorts/:id/duplicate", requireAdmin, async (req, res) => {
               .returning({ id: sectionFilesTable.id });
             if (!nf) throw new Error("Failed to copy section file.");
             fileIdMap.set(f.id, nf.id);
+            allFileIds.set(f.id, nf.id);
           }
           const blocks = (Array.isArray(g.contentBlocks) ? g.contentBlocks : []).map(
             (b) => {
@@ -711,7 +716,7 @@ router.post("/admin/cohorts/:id/duplicate", requireAdmin, async (req, res) => {
           const blocks = Array.isArray(row.contentBlocks) ? row.contentBlocks : [];
           let changed = false;
           const rewritten = blocks.map((b) => {
-            const out = remapBlockSectionLinks(b, clonedIdMap);
+            const out = remapGuideBlockFiles(remapBlockSectionLinks(b, clonedIdMap), allFileIds);
             if (out !== b) changed = true;
             return out;
           });
@@ -722,6 +727,18 @@ router.post("/admin/cohorts/:id/duplicate", requireAdmin, async (req, res) => {
               .where(eq(genericSectionsTable.id, row.id));
           }
         }
+      }
+
+      let copiedCohort = cohort;
+      const guide = source.settings?.["guide"];
+      if (typeof guide === "string") {
+        const [updated] = await tx
+          .update(cohortsTable)
+          .set({ settings: { ...source.settings, guide: remapGuideSettingFiles(guide, allFileIds) } })
+          .where(eq(cohortsTable.id, cohort.id))
+          .returning();
+        if (!updated) throw new Error("Failed to copy the guide setting.");
+        copiedCohort = updated;
       }
 
       const newRows = rows.map((r) => {
@@ -754,7 +771,7 @@ router.post("/admin/cohorts/:id/duplicate", requireAdmin, async (req, res) => {
           .onConflictDoNothing();
       }
 
-      return { cohort, sectionCount: newRows.length, genericSectionsCopied };
+      return { cohort: copiedCohort, sectionCount: newRows.length, genericSectionsCopied };
     }, { isolationLevel: "repeatable read" });
     if (!created) {
       res.status(404).json({ error: "Cohort not found." });
@@ -1602,6 +1619,7 @@ const contentBlockSchema = z
         }),
       ),
     }),
+    guideBlockSchema,
   ])
   .transform((b) => {
     // Sanitize admin-authored rich HTML. Prompt content stays literal — it
@@ -1673,6 +1691,11 @@ function validateFieldKeys(
     } else if (b.type === "form") {
       for (const f of b.fields) {
         const err = check(f.fieldKey);
+        if (err) return err;
+      }
+    } else if (b.type === "guide") {
+      for (const f of b.module.steps.flatMap((s) => s.fields ?? [])) {
+        const err = check(f.key);
         if (err) return err;
       }
     }

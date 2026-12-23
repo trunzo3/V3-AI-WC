@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
-import { useListSections, getListSectionsQueryKey } from "@workspace/api-client-react";
+import { useListSections, getListSectionsQueryKey, useGetCurrentParticipant } from "@workspace/api-client-react";
 import { Sidebar } from "@/components/workshop/Sidebar";
 import { TopNav } from "@/components/workshop/TopNav";
 import { SectionRenderer } from "@/components/workshop/SectionRenderer";
+import { GuideWorkshop } from "@/components/guide/GuideWorkshop";
 import { getSession } from "@/lib/auth";
+import { parseGuide } from "@/lib/guide";
 
 const ACTIVE_KEY_PREFIX = "workshop-active-section-";
 
@@ -17,10 +19,17 @@ export default function Workshop() {
     if (!session) setLocation("/");
   }, [session, setLocation]);
 
+  const { data: meResp, isPending: mePending } = useGetCurrentParticipant();
+  const settings = meResp?.cohort?.settings;
+  const guide = parseGuide(settings);
+  const hasGuide = guide !== null;
+
   const { data: sectionsResp, isLoading } = useListSections({
     query: {
       queryKey: getListSectionsQueryKey(),
-      refetchInterval: 4000,
+      // A guide's sections are all open from the start, so there is nothing
+      // to poll for.
+      refetchInterval: mePending || hasGuide ? false : 4000,
     },
   });
   const sections = sectionsResp?.sections ?? [];
@@ -35,12 +44,12 @@ export default function Workshop() {
 
   // Default to first unlocked section once sections load.
   useEffect(() => {
-    if (activeSectionId) return;
+    if (mePending || hasGuide || activeSectionId) return;
     if (sections.length === 0) return;
     const firstUnlocked = sections.find((s) => s.unlocked);
     const target = firstUnlocked?.id ?? sections[0]?.id ?? null;
     if (target) setActiveSectionId(target);
-  }, [sections, activeSectionId]);
+  }, [sections, activeSectionId, mePending, hasGuide]);
 
   // Persist active section per participant.
   useEffect(() => {
@@ -53,6 +62,11 @@ export default function Workshop() {
   const activeSection = sections.find((s) => s.id === activeSectionId) ?? null;
 
   if (!session) return null;
+  // Wait for the cohort before choosing between the two layouts.
+  if (mePending) return <div className="min-h-[100dvh] bg-background" />;
+  if (guide) {
+    return <GuideWorkshop guide={guide} settings={settings} sections={sections} isLoading={isLoading} />;
+  }
 
   return (
     <div className="flex flex-col h-[100dvh] bg-background">

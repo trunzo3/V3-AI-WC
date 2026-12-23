@@ -132,6 +132,41 @@ export type GenericContentBlock =
       // Slug (or generic_N id) of the section whose saved answers to show.
       source: string;
       recapFields: Array<{ fieldKey: string; label: string }>;
+    }
+  | {
+      // One module of an authored guide, stored exactly as authored and shown
+      // read-only in the admin editor.
+      type: "guide";
+      module: {
+        id: string;
+        title: string;
+        steps: Array<{
+          id: string;
+          title: string;
+          fields?: Array<{ key: string; [k: string]: unknown }>;
+          [k: string]: unknown;
+        }>;
+        [k: string]: unknown;
+      };
+      // Authored image path -> section_files id (possibly another section's).
+      files: Record<string, number>;
+      placements: Array<{
+        step: string;
+        shot: string;
+        spot: "after" | "above" | "below" | "link" | "fallback";
+        // Ending text of a sentence, or the label of a copy box or link.
+        text?: string;
+        // Label of the collapsed panel that holds the screenshot.
+        panel?: string;
+      }>;
+      shotTitles: Record<string, string>;
+      options: {
+        // Steps kept out of the module page and opened by themselves.
+        standaloneSteps?: string[];
+        // Steps whose fallback text follows the instruction.
+        fallbackAfterCopy?: string[];
+        [k: string]: unknown;
+      };
     };
 
 /** Admin-managed library topics (replaces the fixed default levels 1–4). */
