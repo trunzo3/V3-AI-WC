@@ -191,6 +191,10 @@ export const GetCurrentParticipantResponse = zod.object({
           id: zod.number(),
           name: zod.string(),
           sortOrder: zod.number(),
+          startsExpanded: zod
+            .boolean()
+            .nullish()
+            .describe("Null uses the unlocked-section default."),
           isOpen: zod
             .boolean()
             .describe(
@@ -559,6 +563,10 @@ export const ListSectionsResponse = zod.object({
       id: zod.number(),
       name: zod.string(),
       sortOrder: zod.number(),
+      startsExpanded: zod
+        .boolean()
+        .nullish()
+        .describe("Null uses the unlocked-section default."),
       isOpen: zod
         .boolean()
         .describe(
@@ -999,6 +1007,10 @@ export const AdminListCohortsResponse = zod.object({
             id: zod.number(),
             name: zod.string(),
             sortOrder: zod.number(),
+            startsExpanded: zod
+              .boolean()
+              .nullish()
+              .describe("Null uses the unlocked-section default."),
             isOpen: zod.boolean(),
             legacyLevel: zod.number().nullish(),
             sectionCount: zod.number().optional(),
@@ -1152,6 +1164,10 @@ export const AdminGetCohortResponse = zod.object({
           id: zod.number(),
           name: zod.string(),
           sortOrder: zod.number(),
+          startsExpanded: zod
+            .boolean()
+            .nullish()
+            .describe("Null uses the unlocked-section default."),
           isOpen: zod.boolean(),
           legacyLevel: zod.number().nullish(),
           sectionCount: zod.number().optional(),
@@ -1291,6 +1307,10 @@ export const AdminUpdateCohortResponse = zod.object({
           id: zod.number(),
           name: zod.string(),
           sortOrder: zod.number(),
+          startsExpanded: zod
+            .boolean()
+            .nullish()
+            .describe("Null uses the unlocked-section default."),
           isOpen: zod.boolean(),
           legacyLevel: zod.number().nullish(),
           sectionCount: zod.number().optional(),
@@ -1366,6 +1386,10 @@ export const AdminListCohortSectionsResponse = zod.object({
       id: zod.number(),
       name: zod.string(),
       sortOrder: zod.number(),
+      startsExpanded: zod
+        .boolean()
+        .nullish()
+        .describe("Null uses the unlocked-section default."),
       isOpen: zod.boolean(),
       legacyLevel: zod.number().nullish(),
       sectionCount: zod.number().optional(),
@@ -1441,6 +1465,10 @@ export const AdminListCohortGroupsResponse = zod.object({
       id: zod.number(),
       name: zod.string(),
       sortOrder: zod.number(),
+      startsExpanded: zod
+        .boolean()
+        .nullish()
+        .describe("Null uses the unlocked-section default."),
       isOpen: zod.boolean(),
       legacyLevel: zod.number().nullish(),
       sectionCount: zod.number().optional(),
@@ -1479,6 +1507,10 @@ export const AdminReorderCohortGroupsResponse = zod.object({
       id: zod.number(),
       name: zod.string(),
       sortOrder: zod.number(),
+      startsExpanded: zod
+        .boolean()
+        .nullish()
+        .describe("Null uses the unlocked-section default."),
       isOpen: zod.boolean(),
       legacyLevel: zod.number().nullish(),
       sectionCount: zod.number().optional(),
@@ -1499,6 +1531,10 @@ export const adminUpdateCohortGroupBodyNameMax = 80;
 
 export const AdminUpdateCohortGroupBody = zod.object({
   name: zod.string().min(1).max(adminUpdateCohortGroupBodyNameMax).optional(),
+  startsExpanded: zod
+    .boolean()
+    .nullish()
+    .describe("Null uses the unlocked-section default."),
   isOpen: zod.boolean().optional(),
 });
 
@@ -1507,6 +1543,10 @@ export const AdminUpdateCohortGroupResponse = zod.object({
     id: zod.number(),
     name: zod.string(),
     sortOrder: zod.number(),
+    startsExpanded: zod
+      .boolean()
+      .nullish()
+      .describe("Null uses the unlocked-section default."),
     isOpen: zod.boolean(),
     legacyLevel: zod.number().nullish(),
     sectionCount: zod.number().optional(),

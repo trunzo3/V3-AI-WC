@@ -18,6 +18,8 @@ export interface AdminCohortGroup {
   id: number;
   name: string;
   sortOrder: number;
+  /** Null uses the unlocked-section default. */
+  startsExpanded?: boolean | null;
   isOpen: boolean;
   legacyLevel?: number | null;
   sectionCount?: number;

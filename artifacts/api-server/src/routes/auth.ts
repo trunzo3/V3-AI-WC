@@ -211,7 +211,7 @@ router.get("/auth/me", async (req, res) => {
     | "settings"
   > & {
     levelNames: Record<string, string>;
-    groups: Array<{ id: number; name: string; sortOrder: number; isOpen: boolean }>;
+    groups: Array<{ id: number; name: string; sortOrder: number; isOpen: boolean; startsExpanded?: boolean | null }>;
   } | null = row.cohort
     ? {
         id: row.cohort.id,
@@ -231,6 +231,7 @@ router.get("/auth/me", async (req, res) => {
           name: g.name,
           sortOrder: g.sortOrder,
           isOpen: g.isOpen,
+          startsExpanded: g.startsExpanded,
         })),
       }
     : null;

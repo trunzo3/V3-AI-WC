@@ -56,6 +56,7 @@ export interface GroupView {
   name: string;
   sortOrder: number;
   isOpen: boolean;
+  startsExpanded?: boolean | null;
   legacyLevel: number | null;
 }
 
@@ -90,6 +91,7 @@ export async function getCohortGroups(cohort: CohortLike): Promise<GroupView[]> 
     name: g.name,
     sortOrder: g.sortOrder,
     isOpen: g.isOpen,
+    startsExpanded: g.startsExpanded,
     legacyLevel: g.legacyLevel,
   }));
 }

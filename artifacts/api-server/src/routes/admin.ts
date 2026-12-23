@@ -139,7 +139,7 @@ router.get("/admin/cohorts", requireAdmin, async (_req, res) => {
     .orderBy(desc(cohortsTable.createdAt));
   const cohorts = [];
   for (const c of rows) {
-    const groups = (await getCohortGroups(c)).map((g) => ({ id: g.id, name: g.name, sortOrder: g.sortOrder, isOpen: g.isOpen, legacyLevel: g.legacyLevel }));
+    const groups = (await getCohortGroups(c)).map((g) => ({ id: g.id, name: g.name, sortOrder: g.sortOrder, isOpen: g.isOpen, startsExpanded: g.startsExpanded, legacyLevel: g.legacyLevel }));
     cohorts.push({ ...withLevelNames(c), groups, groupsConverted: isCohortConverted(c) });
   }
   res.set("Cache-Control", "no-store");
@@ -590,7 +590,7 @@ router.post("/admin/cohorts/:id/duplicate", requireAdmin, async (req, res) => {
       for (const g of sourceGroups) {
         const [ng] = await tx
           .insert(cohortGroupsTable)
-          .values({ cohortId: cohort.id, name: g.name, sortOrder: g.sortOrder, isOpen: g.isOpen, legacyLevel: g.legacyLevel })
+          .values({ cohortId: cohort.id, name: g.name, sortOrder: g.sortOrder, isOpen: g.isOpen, startsExpanded: g.startsExpanded, legacyLevel: g.legacyLevel })
           .returning({ id: cohortGroupsTable.id });
         if (!ng) throw new Error("Failed to copy group.");
         groupRemap.set(g.id, ng.id);
@@ -913,7 +913,7 @@ router.get(
     res.set("Cache-Control", "no-store");
     res.json({
       sections,
-      groups: groups.map((g) => ({ id: g.id, name: g.name, sortOrder: g.sortOrder, isOpen: g.isOpen, legacyLevel: g.legacyLevel })),
+      groups: groups.map((g) => ({ id: g.id, name: g.name, sortOrder: g.sortOrder, isOpen: g.isOpen, startsExpanded: g.startsExpanded, legacyLevel: g.legacyLevel })),
       groupsConverted: converted,
     });
   },
@@ -1071,7 +1071,7 @@ async function loadConvertedCohort(cohortId: number) {
 }
 
 function groupOut(g: typeof cohortGroupsTable.$inferSelect, sectionCount: number) {
-  return { id: g.id, name: g.name, sortOrder: g.sortOrder, isOpen: g.isOpen, legacyLevel: g.legacyLevel, sectionCount };
+  return { id: g.id, name: g.name, sortOrder: g.sortOrder, isOpen: g.isOpen, startsExpanded: g.startsExpanded, legacyLevel: g.legacyLevel, sectionCount };
 }
 
 async function listGroupsWithCounts(cohortId: number) {
@@ -1123,6 +1123,7 @@ const groupCreateSchema = z.object({ name: z.string().trim().min(1).max(80) });
 const groupUpdateSchema = z.object({
   name: z.string().trim().min(1).max(80).optional(),
   isOpen: z.boolean().optional(),
+  startsExpanded: z.boolean().nullable().optional(),
 });
 const groupReorderSchema = z.object({ groupIds: z.array(z.number().int()) });
 
@@ -1209,6 +1210,7 @@ router.put("/admin/cohorts/:cohortId/groups/:groupId", requireAdmin, async (req,
     .update(cohortGroupsTable)
     .set({
       ...(parsed.data.name !== undefined ? { name: parsed.data.name } : {}),
+      ...(parsed.data.startsExpanded !== undefined ? { startsExpanded: parsed.data.startsExpanded } : {}),
       ...(parsed.data.isOpen !== undefined ? { isOpen: parsed.data.isOpen } : {}),
     })
     .where(and(eq(cohortGroupsTable.id, groupId), eq(cohortGroupsTable.cohortId, cohortId)))
@@ -1238,7 +1240,7 @@ router.delete("/admin/cohorts/:cohortId/groups/:groupId", requireAdmin, async (r
     .from(cohortSectionsTable)
     .where(eq(cohortSectionsTable.groupId, groupId));
   if (n > 0) {
-    res.status(409).json({ error: `This group still has ${n} section(s) (including hidden ones). Remove them first.` });
+    res.status(409).json({ error: `This group still has sections, including any hidden ones. Move or remove them first.` });
     return;
   }
   const deleted = await db

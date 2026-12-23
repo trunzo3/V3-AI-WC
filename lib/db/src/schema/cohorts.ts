@@ -76,6 +76,7 @@ export const cohortGroupsTable = pgTable("cohort_groups", {
     .references(() => cohortsTable.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   sortOrder: integer("sort_order").notNull(),
+  startsExpanded: boolean("starts_expanded"), // null: expand if any section is unlocked
   isOpen: boolean("is_open").notNull().default(false),
   legacyLevel: integer("legacy_level"),
   createdAt: timestamp("created_at").defaultNow(),

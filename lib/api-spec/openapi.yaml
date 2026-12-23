@@ -1681,6 +1681,7 @@ components:
         id: { type: integer }
         name: { type: string }
         sortOrder: { type: integer }
+        startsExpanded: { type: boolean, nullable: true, description: "Null uses the unlocked-section default." }
         isOpen:
           type: boolean
           description: Open groups unlock every section inside them for all participants.
@@ -2609,6 +2610,7 @@ components:
         id: { type: integer }
         name: { type: string }
         sortOrder: { type: integer }
+        startsExpanded: { type: boolean, nullable: true, description: "Null uses the unlocked-section default." }
         isOpen: { type: boolean }
         legacyLevel:
           type: integer
@@ -2667,6 +2669,7 @@ components:
       type: object
       properties:
         name: { type: string, minLength: 1, maxLength: 80 }
+        startsExpanded: { type: boolean, nullable: true, description: "Null uses the unlocked-section default." }
         isOpen: { type: boolean }
 
     AdminCohortGroupReorderRequest:

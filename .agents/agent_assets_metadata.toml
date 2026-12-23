@@ -364,3 +364,17 @@ mtime_ms = 1798065287003
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/57dde299-8788-47e5-98b8-f27fff9d7261/3551623f-cbd1-4e6e-8064-cabfcb866b71"
 storage_version_token = "1798065301200244"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "byPz4e-wDc5Eq-sN6nRfT"
+uri = "file://generated-artifacts/group-options.jpg"
+type = "image"
+title = "Group starting display and deletion message"
+description = "Development group editor with a sample group containing only a hidden section."
+logical_id = "b285bf4f-b8dc-4062-a056-795ed4e8a101"
+content_hash = "sha256:d8719666b2f8068085b74c90a1af765cff886c70b1ce34f189320ecf22f63874"
+size = 35500
+mtime_ms = 1798065583007
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/b285bf4f-b8dc-4062-a056-795ed4e8a101/322d6be6-b530-4ef3-b9e9-ef64610b277b"
+storage_version_token = "1798065593884286"
+content_type = "image/jpeg"

@@ -126,6 +126,8 @@ export interface SectionGroup {
   id: number;
   name: string;
   sortOrder: number;
+  /** Null uses the unlocked-section default. */
+  startsExpanded?: boolean | null;
   /** Open groups unlock every section inside them for all participants. */
   isOpen: boolean;
 }
@@ -780,6 +782,8 @@ export interface AdminCohortGroup {
   id: number;
   name: string;
   sortOrder: number;
+  /** Null uses the unlocked-section default. */
+  startsExpanded?: boolean | null;
   isOpen: boolean;
   legacyLevel?: number | null;
   sectionCount?: number;
@@ -979,6 +983,8 @@ export interface AdminCohortGroupUpdateRequest {
    * @maxLength 80
    */
   name?: string;
+  /** Null uses the unlocked-section default. */
+  startsExpanded?: boolean | null;
   isOpen?: boolean;
 }
 

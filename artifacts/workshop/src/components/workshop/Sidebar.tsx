@@ -34,7 +34,7 @@ export function Sidebar({
   const cohortGroups = meResp?.cohort?.groups ?? [];
   const groups = cohortGroups.filter((g) => sections.some((s) => s.groupId === g.id));
 
-  // On load, groups containing at least one unlocked section start expanded;
+  // By default, groups containing at least one unlocked section start expanded;
   // groups with no unlocks start collapsed. Recomputed on every page load —
   // intentionally not persisted, so manual toggles from a previous session
   // are forgotten. Initialized once when section data first arrives (sections
@@ -42,14 +42,17 @@ export function Sidebar({
   const [expanded, setExpanded] = useState<Record<number, boolean>>({});
   const expandedInitialized = useRef(false);
   useEffect(() => {
-    if (expandedInitialized.current || sections.length === 0) return;
+    if (expandedInitialized.current || sections.length === 0 || !cohortGroups.length) return;
     expandedInitialized.current = true;
     const initial: Record<number, boolean> = {};
     for (const s of sections) {
       if (s.unlocked) initial[s.groupId] = true;
     }
+    for (const group of cohortGroups) {
+      if (group.startsExpanded != null) initial[group.id] = group.startsExpanded;
+    }
     setExpanded(initial);
-  }, [sections]);
+  }, [sections, cohortGroups]);
 
   const toggleGroup = (groupId: number) =>
     setExpanded((prev) => ({ ...prev, [groupId]: !prev[groupId] }));

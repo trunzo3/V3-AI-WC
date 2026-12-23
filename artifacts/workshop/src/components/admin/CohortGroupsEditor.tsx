@@ -44,6 +44,7 @@ export function CohortGroupsEditor({ cohortId, compact = false }: Props) {
   const deleteMut = useAdminDeleteCohortGroup();
   const reorderMut = useAdminReorderCohortGroups();
 
+  const [blocked, setBlocked] = useState<number | null>(null);
   const [newName, setNewName] = useState("");
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -138,7 +139,7 @@ export function CohortGroupsEditor({ cohortId, compact = false }: Props) {
         {groups.map((g, i) => (
           <li
             key={g.id}
-            className={`flex items-center gap-2 ${compact ? "px-2 py-1.5" : "px-3 py-2"}`}
+            className={`flex flex-wrap items-center gap-2 ${compact ? "px-2 py-1.5" : "px-3 py-2"}`}
             data-testid={`group-row-${g.id}`}
           >
             <div className="flex flex-col">
@@ -168,7 +169,7 @@ export function CohortGroupsEditor({ cohortId, compact = false }: Props) {
               </Button>
             </div>
 
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 basis-52">
               {editingId === g.id ? (
                 <div className="flex items-center gap-1">
                   <Input
@@ -211,6 +212,26 @@ export function CohortGroupsEditor({ cohortId, compact = false }: Props) {
               )}
             </div>
 
+            <select
+              className="rounded-md border bg-background px-2 py-1.5 text-xs"
+              aria-label={`Participant starting display for ${g.name}`}
+              data-testid={`group-start-${g.id}`}
+              value={g.startsExpanded == null ? "auto" : g.startsExpanded ? "expanded" : "collapsed"}
+              disabled={!converted || updateMut.isPending}
+              onChange={(event) => {
+                const value = event.target.value;
+                const startsExpanded = value === "auto" ? null : value === "expanded";
+                updateMut.mutate(
+                  { cohortId, groupId: g.id, data: { startsExpanded } },
+                  { onSuccess: refresh, onError: onError("Failed to update group") },
+                );
+              }}
+            >
+              <option value="auto">Default (automatic)</option>
+              <option value="expanded">Starts expanded</option>
+              <option value="collapsed">Starts collapsed</option>
+            </select>
+
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground shrink-0">
               {g.isOpen ? <LockOpen className="h-3 w-3 text-emerald-600" /> : <Lock className="h-3 w-3" />}
               <span className="w-10">{g.isOpen ? "Open" : "Locked"}</span>
@@ -227,14 +248,25 @@ export function CohortGroupsEditor({ cohortId, compact = false }: Props) {
               size="icon"
               variant="ghost"
               className="h-7 w-7 shrink-0 text-destructive disabled:text-muted-foreground"
-              disabled={!converted || (g.sectionCount ?? 0) > 0 || deleteMut.isPending}
-              title={(g.sectionCount ?? 0) > 0 ? "Remove all sections (including hidden ones) before deleting" : "Delete group"}
-              onClick={() => remove(g)}
+              disabled={!converted || deleteMut.isPending}
+              aria-disabled={!!g.sectionCount}
+              aria-describedby={blocked === g.id ? `group-message-${g.id}` : undefined}
+              onMouseEnter={() => g.sectionCount && setBlocked(g.id)}
+              onMouseLeave={e => { if (!e.currentTarget.matches(":focus")) setBlocked(null); }}
+              onFocus={() => g.sectionCount && setBlocked(g.id)}
+              onBlur={() => setBlocked(null)}
+              onKeyDown={e => { if (e.key === "Escape") setBlocked(null); }}
+              onClick={() => g.sectionCount ? setBlocked(g.id) : remove(g)}
               aria-label="Delete group"
               data-testid={`button-group-delete-${g.id}`}
             >
               <Trash2 className="h-3.5 w-3.5" />
             </Button>
+            {blocked === g.id && !!g.sectionCount && (
+              <p role="status" id={`group-message-${g.id}`} className="basis-full rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-950">
+                This group still has sections, including any hidden ones. Move or remove them first.
+              </p>
+            )}
           </li>
         ))}
       </ul>

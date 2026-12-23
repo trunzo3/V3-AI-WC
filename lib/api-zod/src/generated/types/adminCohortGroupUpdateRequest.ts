@@ -20,5 +20,7 @@ export interface AdminCohortGroupUpdateRequest {
    * @maxLength 80
    */
   name?: string;
+  /** Null uses the unlocked-section default. */
+  startsExpanded?: boolean | null;
   isOpen?: boolean;
 }

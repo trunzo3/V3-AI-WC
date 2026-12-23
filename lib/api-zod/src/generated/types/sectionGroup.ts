@@ -18,6 +18,8 @@ export interface SectionGroup {
   id: number;
   name: string;
   sortOrder: number;
+  /** Null uses the unlocked-section default. */
+  startsExpanded?: boolean | null;
   /** Open groups unlock every section inside them for all participants. */
   isOpen: boolean;
 }

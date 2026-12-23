@@ -79,6 +79,7 @@ Two surface areas:
     Sections → Manage groups is the only Groups editor (rename, reorder, open/locked,
     add — new groups start locked —, delete only when empty); the Sections
     tab lists sections under group headings with a per-row Group select.
+    The nullable group setting `startsExpanded` controls only the initial sidebar display. Null keeps automatic expansion for groups with unlocked sections. It does not grant access.
     The New cohort dialog has "Start with: Starting
     sections / Empty".
   - Cohorts have a `home_message` HTML field rendered above the action cards
