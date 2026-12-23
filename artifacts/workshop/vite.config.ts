@@ -64,7 +64,7 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
-      deny: ["**/.*"],
+      deny: ["**/.*", "**/.local/live-backup/**"],
     },
   },
   preview: {

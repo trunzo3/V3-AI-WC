@@ -180,13 +180,31 @@ export function SectionsTab({ cohortId }: Props) {
     return m;
   }, [usageQ.data]);
 
+  const [librarySearch, setLibrarySearch] = useState("");
+  const [searchCollapsed, setSearchCollapsed] = useState<Record<number, boolean>>({});
+  const searchTerm = librarySearch.trim().toLowerCase();
+  const cohortLabels = useMemo(() => {
+    const labels = new Map<number, string[]>();
+    for (const [id, usage] of usageByGeneric) {
+      const unique = new Map(usage.map(u => [u.cohortId, u.cohortName]));
+      labels.set(id, [...unique.values()].sort((a, b) => a.localeCompare(b)));
+    }
+    return labels;
+  }, [usageByGeneric]);
+  const usageLabel = (id: number) => {
+    if (usageQ.isError) return "Could not load cohort usage";
+    if (!usageQ.data) return "Loading cohorts…";
+    return cohortLabels.get(id)?.join(" · ") || "Not used in any cohort";
+  };
+  const matchingLibrary = useMemo(() => generics.filter(g =>
+    !searchTerm || g.title.toLowerCase().includes(searchTerm) ||
+    cohortLabels.get(g.id)?.some(name => name.toLowerCase().includes(searchTerm))
+  ), [generics, searchTerm, cohortLabels]);
   const activeLibrary = useMemo(
-    () => generics.filter((g) => !g.archived),
-    [generics],
+    () => matchingLibrary.filter(g => !g.archived), [matchingLibrary],
   );
   const archivedLibrary = useMemo(
-    () => generics.filter((g) => g.archived),
-    [generics],
+    () => matchingLibrary.filter(g => g.archived), [matchingLibrary],
   );
   // Library grouped by topic id (NO_TOPIC_KEY for sections whose topic is
   // missing). Topics render in their admin-defined order.
@@ -2500,6 +2518,15 @@ export function SectionsTab({ cohortId }: Props) {
             </Button>
           </CardHeader>
           <CardContent>
+            <Input
+              type="search"
+              className="mb-4"
+              aria-label="Search sections by title or cohort name"
+              placeholder="Search by title or cohort name"
+              data-testid="library-search"
+              value={librarySearch}
+              onChange={e => { setLibrarySearch(e.target.value); setSearchCollapsed({}); }}
+            />
             {topicsEditorOpen && (
               <div className="mb-4 rounded-md border bg-muted/30 p-3">
                 <div className="text-xs text-muted-foreground mb-2">
@@ -2513,13 +2540,13 @@ export function SectionsTab({ cohortId }: Props) {
                 const lvl = topic.id;
                 const group = libraryByTopic.get(lvl) ?? [];
                 if (group.length === 0) return null;
-                const collapsed = Boolean(collapsedLibLevels[lvl]);
+                const collapsed = Boolean((searchTerm ? searchCollapsed : collapsedLibLevels)[lvl]);
                 return (
                   <div key={lvl}>
                     <button
                       type="button"
                       className="w-full flex items-center gap-2 py-1.5 text-left"
-                      onClick={() => toggleLibLevel(lvl)}
+                      onClick={() => searchTerm ? setSearchCollapsed(prev => ({ ...prev, [lvl]: !collapsed })) : toggleLibLevel(lvl)}
                       aria-expanded={!collapsed}
                       data-testid={`library-topic-toggle-${lvl}`}
                     >
@@ -2547,6 +2574,7 @@ export function SectionsTab({ cohortId }: Props) {
                             >
                               <div className="min-w-0">
                                 <div className="font-medium">{g.title}</div>
+                                <div className="text-sm text-muted-foreground break-words">{usageLabel(g.id)}</div>
                                 <div className="text-xs text-muted-foreground font-mono">
                                   generic_{g.id}
                                   {g.slug ? ` · ${g.slug}` : ""} ·{" "}
@@ -2635,7 +2663,7 @@ export function SectionsTab({ cohortId }: Props) {
               })}
               {activeLibrary.length === 0 && (
                 <div className="text-sm text-muted-foreground italic">
-                  No sections in the library.
+                  {searchTerm ? "No matching active sections." : "No sections in the library."}
                 </div>
               )}
             </div>
@@ -2649,11 +2677,11 @@ export function SectionsTab({ cohortId }: Props) {
             <button
               type="button"
               className="w-full flex items-center gap-2 text-left"
-              onClick={() => setArchivedCollapsed((v) => !v)}
-              aria-expanded={!archivedCollapsed}
+              onClick={() => searchTerm ? setSearchCollapsed(prev => ({ ...prev, 0: !prev[0] })) : setArchivedCollapsed(v => !v)}
+              aria-expanded={searchTerm ? !searchCollapsed[0] : !archivedCollapsed}
               data-testid="archived-sections-toggle"
             >
-              {archivedCollapsed ? (
+              {(searchTerm ? searchCollapsed[0] : archivedCollapsed) ? (
                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
               ) : (
                 <ChevronDown className="w-4 h-4 text-muted-foreground" />
@@ -2663,7 +2691,7 @@ export function SectionsTab({ cohortId }: Props) {
               </CardTitle>
             </button>
           </CardHeader>
-          {!archivedCollapsed && (
+          {(searchTerm ? !searchCollapsed[0] : !archivedCollapsed) && (
             <CardContent>
               <div className="space-y-2">
                 {archivedLibrary.map((g) => {
@@ -2677,6 +2705,7 @@ export function SectionsTab({ cohortId }: Props) {
                       >
                         <div className="min-w-0">
                           <div className="font-medium">{g.title}</div>
+                          <div className="text-sm text-muted-foreground break-words">{usageLabel(g.id)}</div>
                           <div className="text-xs text-muted-foreground font-mono">
                             generic_{g.id}
                             {g.slug ? ` · ${g.slug}` : ""} · {g.sectionType}
