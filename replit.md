@@ -236,7 +236,13 @@ Required env vars (managed via Replit Secrets):
   (dry run by default, safe to rerun) — imports an authored guide into its own
   cohort: one `guide` block per section plus `settings.guide` (JSON text). When
   `settings.guide` is present, Home and Workshop show the guide screens
-  (`components/guide/`) with no polling, unlock box or Feedback button. Guide
+  (`components/guide/`) with no polling, unlock box or Feedback button.
+  Login returns `guide` and the browser session keeps it, so only guide sessions
+  wait for their cohort; every other cohort draws at once. Answers are ordinary
+  notes under the module's section; card edits and Resume are notes under the
+  section id `guide`. Copy text and card rules are pure functions in
+  `lib/guide-format.ts`, addresses and routes in `lib/guide-routes.ts`
+  (`pnpm --filter @workspace/workshop run test`, made-up content only). Guide
   content stays in the package folder and database, never in tracked files.
 - `[API_BASE=https://host] [APPLY=1] [KEEP_CODES=A,B] node scripts/delete-cohorts.mjs`
   — deletes every cohort not in the keep list (default: TEST-NG, SCZ,

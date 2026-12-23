@@ -27,6 +27,21 @@ async function resolveSectionRef(ref: string): Promise<string> {
   return row ? genericSectionId(row.id) : ref;
 }
 
+router.get("/notes", requireParticipant, async (req, res) => {
+  const { participantId } = getParticipantContext(req);
+  const rows = await db
+    .select({
+      sectionId: notesTable.sectionId,
+      fieldKey: notesTable.fieldKey,
+      content: notesTable.content,
+      updatedAt: notesTable.updatedAt,
+    })
+    .from(notesTable)
+    .where(eq(notesTable.participantId, participantId));
+  res.set("Cache-Control", "no-store");
+  res.json({ notes: rows });
+});
+
 router.get("/notes/:sectionId", requireParticipant, async (req, res) => {
   const { participantId } = getParticipantContext(req);
   const sectionId = await resolveSectionRef(String(req.params.sectionId));

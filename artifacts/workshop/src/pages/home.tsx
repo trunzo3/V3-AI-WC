@@ -6,11 +6,13 @@ import {
   useParticipantLogout,
   useGetCurrentParticipant,
 } from "@workspace/api-client-react";
-import { getSession, clearSession } from "@/lib/auth";
+import { getSession, clearSession, markSessionGuide } from "@/lib/auth";
 import { CohortLogos } from "@/components/workshop/CohortLogos";
 import { talkCards } from "@/lib/cohort-branding";
+import { GuideGate, GuidePending } from "@/components/guide/GuideGate";
 import { GuideHome } from "@/components/guide/GuideHome";
 import { parseGuide } from "@/lib/guide";
+import { guideStore } from "@/lib/guide-store";
 
 export default function Home() {
   const [, setLocation] = useLocation();
@@ -19,7 +21,7 @@ export default function Home() {
   const { data: sectionsResp } = useListSections();
   const sections = sectionsResp?.sections ?? [];
   const { data: settings } = useGetAppSettings();
-  const { data: meResp, isPending: mePending } = useGetCurrentParticipant();
+  const { data: meResp } = useGetCurrentParticipant();
   const cohortName = meResp?.cohort?.name?.trim() || "";
   const homeMessage = (meResp?.cohort?.homeMessage ?? "").trim();
   const facilitatorMessage = (meResp?.cohort?.facilitatorMessage ?? "").trim();
@@ -30,6 +32,12 @@ export default function Home() {
   useEffect(() => {
     if (!session) setLocation("/");
   }, [session, setLocation]);
+
+  const guide = parseGuide(meResp?.cohort?.settings);
+  const loaded = meResp !== undefined;
+  useEffect(() => {
+    if (loaded) markSessionGuide(guide !== null);
+  }, [loaded, guide]);
 
   if (!session) return null;
 
@@ -51,10 +59,18 @@ export default function Home() {
     });
   };
 
-  // Wait for the cohort before choosing between the two layouts.
-  if (mePending) return <div className="min-h-[100dvh] bg-background" />;
-  const guide = parseGuide(meResp?.cohort?.settings);
-  if (guide) return <GuideHome guide={guide} settings={meResp?.cohort?.settings} onLogout={handleLogout} />;
+  if (meResp && guide) {
+    return (
+      <GuideGate guide={guide} me={meResp}>
+        <GuideHome
+          settings={meResp.cohort?.settings}
+          onLogout={() => void guideStore(meResp.participant.id).flushAll().then(handleLogout)}
+        />
+      </GuideGate>
+    );
+  }
+  // Only a session already known to use the guide waits for its cohort.
+  if (!meResp && session.guide) return <GuidePending />;
 
   const greeting = session.name ? `Welcome back, ${session.name}.` : "Welcome back.";
 

@@ -18,4 +18,6 @@ import type { Participant } from "./participant";
 export interface LoginResponse {
   participant: Participant;
   isNew: boolean;
+  /** True when the participant's cohort uses the guide layout. */
+  guide: boolean;
 }

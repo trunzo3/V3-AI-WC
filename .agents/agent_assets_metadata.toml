@@ -154,3 +154,45 @@ mtime_ms = 1798052487273
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/10ad2392-126f-4746-8b07-2275f8beaf1c/b970b89e-7ba8-4df3-bcde-4f9f16e7fe03"
 storage_version_token = "1798052633328738"
 content_type = "image/png"
+
+[[outputs]]
+id = "NCKCx3WzuT6xzm4o7B-Cn"
+uri = "file://generated-artifacts/guide-answers/card-390.png"
+type = "image"
+title = "Filled meeting card, 390 px"
+description = "The meeting card filled from saved answers on a phone-width screen."
+logical_id = "ffd46472-2be9-4297-b223-34ecba888a9a"
+content_hash = "sha256:ef33c016e082d83fb0d54da406a1c2802e2daa8a9560b875c19bb847840b8242"
+size = 78508
+mtime_ms = 1798053833112
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/ffd46472-2be9-4297-b223-34ecba888a9a/d38a10f3-15af-45f1-9021-6379ab6753f9"
+storage_version_token = "1798053892101712"
+content_type = "image/png"
+
+[[outputs]]
+id = "lMDpPr_3T2juCYzVeU_Eo"
+uri = "file://generated-artifacts/guide-answers/challenge-1280.png"
+type = "image"
+title = "Challenge-choice step, desktop"
+description = "Recap, Edit buttons and the assembled prompt."
+logical_id = "b9d595bd-1586-4f45-9aff-2dbbe2e965e3"
+content_hash = "sha256:9275d875930a8277c540c119d24ea2918b981a51ecf618eec579803d93367bfc"
+size = 228487
+mtime_ms = 1798053804532
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/b9d595bd-1586-4f45-9aff-2dbbe2e965e3/f00bcaf2-a276-48a2-84fc-0fa6e5f9e3cb"
+storage_version_token = "1798053892692828"
+content_type = "image/png"
+
+[[outputs]]
+id = "CgX-FooyeLEgflE7RL6DW"
+uri = "file://generated-artifacts/guide-answers/transfer-school-1280.png"
+type = "image"
+title = "Transfer page, Schoolwork chosen"
+description = "School help open, planning help hidden."
+logical_id = "c683cca7-6035-494f-9216-64e3fca17922"
+content_hash = "sha256:1f8bcb5b00cb546fd44f50e9cca12bb380ed8451bfe5a94ab869295ec7c2dd23"
+size = 378626
+mtime_ms = 1798053815776
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/c683cca7-6035-494f-9216-64e3fca17922/520160ef-7a03-42b8-b124-71c1329eacf3"
+storage_version_token = "1798053893583880"
+content_type = "image/png"

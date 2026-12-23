@@ -14,13 +14,60 @@ export interface GuideSetting {
   /** Each route is a list of module ids, or of step ids for a shorter route. */
   routes: Record<string, string[]>;
   references: Array<{ name: string; fileId: number }>;
+  card: {
+    title: string;
+    lines: GuideCardLine[];
+    /** Copy the card, then edit the notes behind it. */
+    buttons: [string, string];
+    copyEmpty: string;
+    /** Labels for `options.cardLinks`, in the same order. */
+    after: string[];
+  };
+  prepContext: { fields: Record<string, string>; empty: string };
+  options: GuideOptions;
 }
+
+export interface GuideCardLine {
+  id: string;
+  label: string;
+  /** One of these three names the fields that can fill the line. */
+  from?: string[];
+  firstOf?: string[];
+  nextDifferentFrom?: string[];
+}
+
+/** How the guide's own field names take part in the shared rules. */
+export interface GuideOptions {
+  /** Field -> choice field. The field keeps a separate draft per choice. */
+  drafts: Record<string, string>;
+  /** Shows a prompt's authored `blank` text only for the `full` choices. */
+  blankHelpers: Array<{ field: string; on: string; full: string[]; otherwise: string }>;
+  /** Destinations whose copy button says "Copy instructions". */
+  instructionDestinations: string[];
+  /** Notes that are questions. A repeated question is used once. */
+  questionKeys: string[];
+  unsourcedFact: { fact: string; source: string; label: string };
+  unsourcedLine: { line: string; sourceLine: string; label: string };
+  cardNotes: string[];
+  cardLinks: Array<{ module?: string; step?: string }>;
+  /** Route -> modules whose finish text is left out on that route. */
+  hideFinish: Record<string, string[]>;
+}
+
+/** Answer key -> value. A missing key and a blank value mean the same. */
+export type GuideAnswers = Record<string, string>;
+/** The current choice must equal the value, or one of the values. */
+export type GuideCondition = Record<string, string | string[]>;
 
 export interface GuidePrompt {
   label: string;
   text: string;
   destination: string;
   afterFields?: boolean;
+  /** Copied instead, with the answers already given, when one is missing. */
+  missingText?: string;
+  /** Shown instead of the copy box while its answer is blank. */
+  blank?: string;
 }
 
 export interface GuideField {
@@ -29,6 +76,7 @@ export interface GuideField {
   hint?: string;
   type?: string;
   options?: string[];
+  labelWhen?: { on: string; cases: Record<string, string> };
 }
 
 export interface GuideShot {
@@ -37,6 +85,7 @@ export interface GuideShot {
   detail: string;
   alt: string;
   note?: string | null;
+  showIf?: GuideCondition;
 }
 
 export interface GuideLink {
@@ -58,6 +107,10 @@ export interface GuideStepData {
   fallback?: string | null;
   reveal?: string | null;
   timing?: string;
+  /** Answers to repeat above the first copy box or field. */
+  echo?: string[];
+  showIf?: GuideCondition;
+  widget?: string;
 }
 
 export interface GuideModuleData {
@@ -92,9 +145,14 @@ export interface GuideEntry {
   block: GuideBlock;
 }
 
+let parsed: { text: string; guide: GuideSetting } | null = null;
+
 /** Null when the cohort has no guide. The server only stores valid JSON. */
 export function parseGuide(settings: CohortSettings | undefined): GuideSetting | null {
-  return settings?.guide ? (JSON.parse(settings.guide) as GuideSetting) : null;
+  const text = settings?.guide;
+  if (!text) return null;
+  if (parsed?.text !== text) parsed = { text, guide: JSON.parse(text) as GuideSetting };
+  return parsed.guide;
 }
 
 export function guideEntries(sections: Section[]): GuideEntry[] {
@@ -106,41 +164,6 @@ export function guideEntries(sections: Section[]): GuideEntry[] {
 
 export function fileUrl(fileId: number): string {
   return `${import.meta.env.BASE_URL}api/files/${fileId}/download`;
-}
-
-export const CONTENTS_PATH = "/workshop?view=contents";
-export const REFERENCE_PATH = "/workshop?view=reference";
-
-export function modulePath(id: string): string {
-  return `/workshop?module=${encodeURIComponent(id)}`;
-}
-
-/** Contents, scrolled to the group that holds this module. */
-export function contentsAtPath(id: string): string {
-  return `${CONTENTS_PATH}&at=${encodeURIComponent(id)}`;
-}
-
-/** Where a home button leads. */
-export function routeStartPath(guide: GuideSetting, route: string): string {
-  const first = guide.routes[route]?.[0];
-  if (route === "optional" && first) return contentsAtPath(first);
-  const moduleIds = new Set([...(guide.routes.full ?? []), ...(guide.routes.optional ?? [])]);
-  if (first && moduleIds.has(first)) return modulePath(first);
-  return guide.routes.full?.[0] ? modulePath(guide.routes.full[0]) : CONTENTS_PATH;
-}
-
-/** Back and Next follow the module's own route and end at Home or Contents. */
-export function neighborPaths(guide: GuideSetting, moduleId: string): { back: string; next: string } {
-  const full = guide.routes.full ?? [];
-  const inFull = full.includes(moduleId);
-  const route = inFull ? full : (guide.routes.optional ?? []);
-  const index = route.indexOf(moduleId);
-  const back = route[index - 1];
-  const next = index >= 0 ? route[index + 1] : undefined;
-  return {
-    back: back ? modulePath(back) : inFull ? "/home" : CONTENTS_PATH,
-    next: next ? modulePath(next) : CONTENTS_PATH,
-  };
 }
 
 export type CopySegment = { text: string; shots: string[] };

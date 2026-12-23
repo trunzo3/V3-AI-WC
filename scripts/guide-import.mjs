@@ -10,7 +10,7 @@
 //   screenshot-manifest.json  screenshot titles and alt text
 //   placements.txt            module | step | screenshot | spot
 //   import.json               cohort name, groups, references, per-module
-//                             options and expected counts
+//                             options, guide options and expected counts
 //   images/, reference/       files named by the JSON
 //
 // Dry run by default. APPLY=1 writes. Safe to rerun: rows, files and settings
@@ -169,6 +169,7 @@ const settingFor = (ids) =>
     card: tour.card,
     prepContext: tour.prepContext,
     references: config.references.map((r) => ({ name: r.name, fileId: ids.get(r.path) })),
+    options: config.guideOptions,
   });
 
 // ----- Target ---------------------------------------------------------------
@@ -321,6 +322,7 @@ if (APPLY || (cohort && writes.length === 0)) {
   for (const key of ["home", "routes", "card", "prepContext"]) {
     if (JSON.stringify(guide[key]) !== JSON.stringify(tour[key])) stop(`Read back: ${key} differs from the package`);
   }
+  if (!isDeepStrictEqual(guide.options, config.guideOptions)) stop("Read back: options differ from the package");
   for (const f of files) {
     const bytes = Buffer.from(await (await request("GET", `/admin/files/${fileIds.get(f.path)}/download`)).arrayBuffer());
     if (!bytes.equals(f.bytes)) stop(`Read back: ${f.path} differs from the package`);

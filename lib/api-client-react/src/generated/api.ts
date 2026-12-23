@@ -1033,6 +1033,81 @@ export const useUnlockSection = <
 };
 
 /**
+ * @summary List all of the participant's own notes, across sections
+ */
+export const getListMyNotesUrl = () => {
+  return `/api/notes`;
+};
+
+export const listMyNotes = async (
+  options?: RequestInit,
+): Promise<NotesResponse> => {
+  return customFetch<NotesResponse>(getListMyNotesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListMyNotesQueryKey = () => {
+  return [`/api/notes`] as const;
+};
+
+export const getListMyNotesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listMyNotes>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyNotes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListMyNotesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyNotes>>> = ({
+    signal,
+  }) => listMyNotes({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listMyNotes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListMyNotesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listMyNotes>>
+>;
+export type ListMyNotesQueryError = ErrorType<UnauthorizedResponse>;
+
+/**
+ * @summary List all of the participant's own notes, across sections
+ */
+
+export function useListMyNotes<
+  TData = Awaited<ReturnType<typeof listMyNotes>>,
+  TError = ErrorType<UnauthorizedResponse>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listMyNotes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListMyNotesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary List the participant's notes for a section
  */
 export const getGetNotesUrl = (sectionId: string) => {

@@ -34,8 +34,6 @@ import { LiveValuesProvider } from "@/hooks/use-live-values";
 import { CopyButton } from "./CopyButton";
 import { PollBlock } from "./PollBlock";
 import { RichBody } from "./RichBody";
-import { GuideModule } from "@/components/guide/GuideModule";
-import type { GuideBlock } from "@/lib/guide";
 import {
   VerificationTest,
   ToolSafari,
@@ -1047,7 +1045,8 @@ function GenericSectionView({
               />
             );
           case "guide":
-            return <GuideModule key={i} block={block as unknown as GuideBlock} title={title} />;
+            // Drawn by the guide screens, which hold its answers and pages.
+            return null;
           case "recap":
             if (!block.source || !block.recapFields?.length) return null;
             return (

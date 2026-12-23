@@ -53,6 +53,9 @@ export const ParticipantLoginResponse = zod.object({
     lastLoginAt: zod.coerce.date().nullish(),
   }),
   isNew: zod.boolean(),
+  guide: zod
+    .boolean()
+    .describe("True when the participant's cohort uses the guide layout."),
 });
 
 /**
@@ -562,6 +565,20 @@ export const UnlockSectionResponse = zod.object({
     type: zod.string(),
   }),
   unlockedCount: zod.number(),
+});
+
+/**
+ * @summary List all of the participant's own notes, across sections
+ */
+export const ListMyNotesResponse = zod.object({
+  notes: zod.array(
+    zod.object({
+      sectionId: zod.string(),
+      fieldKey: zod.string(),
+      content: zod.string(),
+      updatedAt: zod.coerce.date(),
+    }),
+  ),
 });
 
 /**

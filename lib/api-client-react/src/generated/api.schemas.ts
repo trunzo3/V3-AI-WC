@@ -152,6 +152,8 @@ export interface Cohort {
 export interface LoginResponse {
   participant: Participant;
   isNew: boolean;
+  /** True when the participant's cohort uses the guide layout. */
+  guide: boolean;
 }
 
 export interface MeResponse {

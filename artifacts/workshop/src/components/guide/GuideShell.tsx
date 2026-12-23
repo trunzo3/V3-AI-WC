@@ -3,15 +3,28 @@ import { Link } from "wouter";
 import { Menu, X } from "lucide-react";
 import type { CohortSettings } from "@workspace/api-client-react";
 import { CohortLogos } from "@/components/workshop/CohortLogos";
-import { CONTENTS_PATH, REFERENCE_PATH } from "@/lib/guide";
+import { cardPath, CONTENTS_PATH, REFERENCE_PATH } from "@/lib/guide-routes";
 
-const NAV = [
-  { label: "Contents", href: CONTENTS_PATH },
-  { label: "Reference", href: REFERENCE_PATH },
-];
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
-export function GuideShell({ settings, children }: { settings?: CohortSettings; children: ReactNode }) {
+export function GuideShell({
+  settings,
+  resume,
+  onResume,
+  children,
+}: {
+  settings?: CohortSettings;
+  /** Where Resume leads. Left out until he has started. */
+  resume?: string | null;
+  onResume?: () => void;
+  children: ReactNode;
+}) {
+  const nav: Array<{ label: string; href: string; onClick?: () => void }> = [
+    { label: "Contents", href: CONTENTS_PATH },
+    { label: "My meeting card", href: cardPath() },
+    ...(resume ? [{ label: "Resume where I left off", href: resume, onClick: onResume }] : []),
+    { label: "Reference", href: REFERENCE_PATH },
+  ];
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="min-h-[100dvh] bg-background">
@@ -23,9 +36,9 @@ export function GuideShell({ settings, children }: { settings?: CohortSettings; 
           <Link href="/home" aria-label="Home" className={`min-w-0 max-w-lg flex-1 rounded-md ${focusRing}`} data-testid="guide-home-link">
             <CohortLogos settings={settings} />
           </Link>
-          <nav className="hidden gap-2 md:flex" aria-label="Guide">
-            {NAV.map((item) => (
-              <Link key={item.href} href={item.href} className={`flex min-h-[44px] items-center rounded-md px-4 font-medium text-primary hover:bg-secondary ${focusRing}`}>
+          <nav className="hidden shrink-0 gap-1 lg:flex" aria-label="Guide">
+            {nav.map((item) => (
+              <Link key={item.label} href={item.href} onClick={item.onClick} className={`flex min-h-[44px] items-center rounded-md px-3 font-medium text-primary hover:bg-secondary ${focusRing}`}>
                 {item.label}
               </Link>
             ))}
@@ -36,16 +49,16 @@ export function GuideShell({ settings, children }: { settings?: CohortSettings; 
             aria-expanded={menuOpen}
             aria-controls="guide-menu"
             onClick={() => setMenuOpen((v) => !v)}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border text-primary md:hidden ${focusRing}`}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-md border text-primary lg:hidden ${focusRing}`}
             data-testid="guide-menu-button"
           >
             {menuOpen ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
           </button>
         </div>
         {menuOpen && (
-          <nav id="guide-menu" className="border-t px-4 py-2 md:hidden" aria-label="Guide">
-            {NAV.map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setMenuOpen(false)} className={`flex min-h-[48px] items-center rounded-md px-2 text-lg font-medium text-primary hover:bg-secondary ${focusRing}`}>
+          <nav id="guide-menu" className="border-t px-4 py-2 lg:hidden" aria-label="Guide">
+            {nav.map((item) => (
+              <Link key={item.label} href={item.href} onClick={() => { setMenuOpen(false); item.onClick?.(); }} className={`flex min-h-[48px] items-center rounded-md px-2 text-lg font-medium text-primary hover:bg-secondary ${focusRing}`}>
                 {item.label}
               </Link>
             ))}

@@ -160,7 +160,12 @@ router.post("/auth/login", async (req, res) => {
   // identities are independent facts about the same browser session.
 
   res.set("Cache-Control", "no-store");
-  res.json({ participant, isNew });
+  res.json({
+    participant,
+    isNew,
+    // Lets the client pick the guide layout before the cohort has loaded.
+    guide: typeof cohort?.settings?.["guide"] === "string",
+  });
 });
 
 router.get("/auth/me", async (req, res) => {

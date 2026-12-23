@@ -223,6 +223,19 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /notes:
+    get:
+      operationId: listMyNotes
+      tags: [notes]
+      summary: List all of the participant's own notes, across sections
+      responses:
+        "200":
+          description: Notes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotesResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
   /notes/{sectionId}:
     parameters:
       - $ref: "#/components/parameters/SectionId"
@@ -1613,10 +1626,13 @@ components:
 
     LoginResponse:
       type: object
-      required: [participant, isNew]
+      required: [participant, isNew, guide]
       properties:
         participant: { $ref: "#/components/schemas/Participant" }
         isNew: { type: boolean }
+        guide:
+          type: boolean
+          description: True when the participant's cohort uses the guide layout.
 
     MeResponse:
       type: object

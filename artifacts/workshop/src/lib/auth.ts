@@ -4,6 +4,8 @@ export interface Session {
   cohortId?: number;
   cohortCode?: string;
   name?: string;
+  /** Whether the cohort uses the guide layout. Missing until it is known. */
+  guide?: boolean;
 }
 
 const KEY = "workshop-session";
@@ -19,6 +21,12 @@ export function getSession(): Session | null {
 
 export function setSession(session: Session) {
   localStorage.setItem(KEY, JSON.stringify(session));
+}
+
+/** Remember the layout, so that the next visit can draw it at once. */
+export function markSessionGuide(guide: boolean) {
+  const session = getSession();
+  if (session && session.guide !== guide) setSession({ ...session, guide });
 }
 
 export function clearSession() {

@@ -1,17 +1,19 @@
 import { useState, type ReactNode } from "react";
 import { ExternalLink } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   splitInstruction,
   type GuideBlock,
-  type GuideField,
   type GuideLink,
   type GuidePlacement,
   type GuidePrompt,
   type GuideStepData,
 } from "@/lib/guide";
+import { isVisible } from "@/lib/guide-format";
+import { GuideCard } from "./GuideCard";
+import { useGuide } from "./GuideContext";
+import { GuideCopyBox } from "./GuideCopy";
 import { GuideDisclosure } from "./GuideDisclosure";
+import { GuideFieldInput, GuideRecap } from "./GuideFields";
 import { GuideShotView } from "./GuideShotView";
 
 function Labeled({ label, children, testId }: { label: string; children: ReactNode; testId?: string }) {
@@ -38,51 +40,34 @@ function StepLink({ link }: { link: GuideLink }) {
   );
 }
 
-function CopyBox({ prompt }: { prompt: GuidePrompt }) {
-  return (
-    <div className="rounded-lg bg-primary p-5 text-white" data-testid="guide-copy-box">
-      <h3 className="font-semibold text-accent">{prompt.label}</h3>
-      <p className="mb-4 text-sm text-white/80">{prompt.destination}</p>
-      <p className="whitespace-pre-wrap leading-relaxed [overflow-wrap:anywhere]">{prompt.text}</p>
-    </div>
-  );
-}
+export const stepElementId = (step: string) => `guide-step-${step}`;
 
-/** Read-only until answers can be saved. */
-function ReadOnlyField({ field }: { field: GuideField }) {
-  const id = `guide-field-${field.key}`;
-  const hintId = field.hint ? `${id}-hint` : undefined;
-  const hint = field.hint && <p id={hintId} className="text-sm">{field.hint}</p>;
-  if (field.type === "choice") {
-    return (
-      <fieldset className="space-y-2" aria-describedby={hintId} data-testid={id}>
-        <legend className="font-semibold text-primary">{field.label}</legend>
-        {hint}
-        {(field.options ?? []).map((option) => (
-          <label key={option} className="flex min-h-[44px] items-center gap-3 rounded-md border bg-secondary/50 px-4 py-2">
-            <input type="radio" name={id} value={option} disabled className="h-4 w-4 shrink-0" />
-            {option}
-          </label>
-        ))}
-      </fieldset>
-    );
-  }
-  return (
-    <div className="space-y-2" data-testid={id}>
-      <label htmlFor={id} className="block font-semibold text-primary">{field.label}</label>
-      {hint}
-      {field.type === "url" ? (
-        <Input id={id} type="url" readOnly aria-describedby={hintId} className="bg-secondary/50" />
-      ) : (
-        <Textarea id={id} readOnly rows={3} aria-describedby={hintId} className="bg-secondary/50" />
-      )}
-    </div>
+export function GuideStep({
+  step,
+  block,
+  here,
+  startOpen = false,
+  standalone = false,
+  onWork,
+}: {
+  step: GuideStepData;
+  block: GuideBlock;
+  /** The address that brings him back to this step. */
+  here: string;
+  startOpen?: boolean;
+  /** The step is the whole page: its title is the page title and nothing is collapsed. */
+  standalone?: boolean;
+  /** Runs when he uses anything in the step. */
+  onWork: () => void;
+}) {
+  const { answers } = useGuide();
+  const placements = block.placements.filter(
+    (p) => p.step === step.id && isVisible(step.shots?.find((s) => s.id === p.shot)?.showIf, answers),
   );
-}
-
-export function GuideStep({ step, block }: { step: GuideStepData; block: GuideBlock }) {
-  const placements = block.placements.filter((p) => p.step === step.id);
-  const [openShot, setOpenShot] = useState<string | null>(placements[0]?.shot ?? null);
+  // Undefined until he opens or closes one. An answer can hide the open one.
+  const [chosenShot, setChosenShot] = useState<string | null>();
+  const openShot =
+    chosenShot === null || placements.some((p) => p.shot === chosenShot) ? chosenShot : placements[0]?.shot;
   const several = placements.length > 1;
 
   const shot = (id: string) => {
@@ -93,7 +78,7 @@ export function GuideStep({ step, block }: { step: GuideStepData; block: GuideBl
         shot={data}
         block={block}
         open={openShot === id}
-        onToggle={several ? () => setOpenShot((v) => (v === id ? null : id)) : undefined}
+        onToggle={several ? () => setChosenShot(openShot === id ? null : id) : undefined}
       />
     ) : null;
   };
@@ -121,17 +106,21 @@ export function GuideStep({ step, block }: { step: GuideStepData; block: GuideBl
   const copyBox = (prompt: GuidePrompt) => (
     <div key={prompt.label} className="space-y-5">
       {shotsAt("above", prompt.label).map((p) => shot(p.shot))}
-      <CopyBox prompt={prompt} />
+      <GuideCopyBox prompt={prompt} />
       {shotsAt("below", prompt.label).map((p) => shot(p.shot))}
     </div>
   );
   const prompts = step.prompts ?? [];
-  const fields = (step.fields ?? []).map((f) => <ReadOnlyField key={f.key} field={f} />);
+  const fields = (step.fields ?? []).map((f) => <GuideFieldInput key={f.key} fieldKey={f.key} />);
   const fieldsFirst = step.timing === "before";
 
   const body = (
     <div className="space-y-5">
-      <h2 className="font-serif text-2xl font-bold text-primary">{step.title}</h2>
+      {standalone ? (
+        <h1 tabIndex={-1} className="font-serif text-3xl font-bold text-primary outline-none sm:text-4xl">{step.title}</h1>
+      ) : (
+        <h2 tabIndex={-1} className="font-serif text-2xl font-bold text-primary outline-none">{step.title}</h2>
+      )}
       {step.where && (
         <p><span className="font-semibold text-primary">Where:</span> {step.where}</p>
       )}
@@ -156,6 +145,8 @@ export function GuideStep({ step, block }: { step: GuideStepData; block: GuideBl
           </GuideDisclosure>
         );
       })}
+      {step.echo && <GuideRecap keys={step.echo} />}
+      {step.widget === "meeting-card" && <GuideCard here={here} />}
       {fieldsFirst && fields}
       {prompts.filter((p) => !p.afterFields).map(copyBox)}
       {!fieldsFirst && fields}
@@ -172,8 +163,19 @@ export function GuideStep({ step, block }: { step: GuideStepData; block: GuideBl
   );
 
   return (
-    <section data-testid={`guide-step-${step.id}`} className="border-t pt-8">
-      {step.reveal ? <GuideDisclosure label={step.reveal} detail={step.title}>{body}</GuideDisclosure> : body}
+    <section
+      id={stepElementId(step.id)}
+      data-testid={`guide-step-${step.id}`}
+      className={standalone ? undefined : "scroll-mt-16 border-t pt-8"}
+      onPointerDownCapture={onWork}
+      onChangeCapture={onWork}
+      onClickCapture={onWork}
+    >
+      {step.reveal && !standalone ? (
+        <GuideDisclosure label={step.reveal} startOpen={startOpen}>{body}</GuideDisclosure>
+      ) : (
+        body
+      )}
     </section>
   );
 }

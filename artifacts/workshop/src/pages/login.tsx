@@ -72,6 +72,7 @@ export default function Login() {
         participantId: p.id,
         cohortId: p.cohortId,
         name: p.name ?? undefined,
+        guide: Boolean(meQuery.data.cohort?.settings?.guide),
       });
       setLocation("/home");
     }
@@ -161,6 +162,7 @@ export default function Login() {
             cohortId: p.cohortId,
             cohortCode,
             name: p.name ?? undefined,
+            guide: data.guide,
           });
           queryClient.removeQueries({
             queryKey: getGetCurrentParticipantQueryKey(),
