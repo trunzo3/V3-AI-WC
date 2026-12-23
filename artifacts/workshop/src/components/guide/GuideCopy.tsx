@@ -1,7 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { GuidePrompt } from "@/lib/guide";
 import { promptForCopy } from "@/lib/guide-format";
 import { useGuide } from "./GuideContext";
+
+const COPIED_MS = 4000;
 
 /**
  * Copies the text shown in `target`. If the browser refuses, that text is
@@ -21,7 +23,15 @@ export function CopyAction({
   /** Runs before the text is selected, for example to show it. */
   onRefused?: () => void;
 }) {
-  const [result, setResult] = useState<{ text: string; message: string } | null>(null);
+  const [result, setResult] = useState<{ text: string; message: "Copied" | "Select and copy" } | null>(null);
+  // The message belongs to the text that was copied, and "Copied" only to the
+  // last few seconds.
+  useEffect(() => setResult(null), [text]);
+  useEffect(() => {
+    if (result?.message !== "Copied") return undefined;
+    const timer = setTimeout(() => setResult(null), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [result]);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text);
@@ -46,7 +56,6 @@ export function CopyAction({
       >
         {label}
       </button>
-      {/* The message goes away once the text has changed since the copy. */}
       <span role="status" className="font-medium" data-testid="guide-copy-status">
         {result?.text === text ? result.message : ""}
       </span>

@@ -1,5 +1,5 @@
 import { listMyNotes, upsertNote } from "@workspace/api-client-react";
-import { handleParticipantAuthError } from "@/lib/auth";
+import { getSession, handleParticipantAuthError } from "@/lib/auth";
 
 const SAVE_DELAY_MS = 800;
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -116,6 +116,14 @@ class GuideStore {
   /** While the page closes, a save already on its way is sent again: it may be cut off. */
   private async send(id: string, note: Note, closing = false): Promise<void> {
     if (note.value === note.confirmed || (note.saving && !closing)) return;
+    // The browser may now be signed in as someone else, for example in another
+    // tab. The text stays in this participant's backup until he is back.
+    if (getSession()?.participantId !== this.participantId) {
+      note.status = "failed";
+      this.schedule(id, note, MAX_RETRY_MS);
+      this.changed();
+      return;
+    }
     clearTimeout(note.timer);
     const [sectionId, fieldKey] = JSON.parse(id) as [string, string];
     const content = note.value;

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "wouter";
 import { Menu, X } from "lucide-react";
 import type { CohortSettings } from "@workspace/api-client-react";
@@ -26,6 +26,15 @@ export function GuideShell({
     { label: "Reference", href: REFERENCE_PATH },
   ];
   const [menuOpen, setMenuOpen] = useState(false);
+  // The app's page setting stops zooming on phones. The guide's screenshots
+  // and text need it.
+  useEffect(() => {
+    const viewport = document.querySelector('meta[name="viewport"]');
+    const original = viewport?.getAttribute("content");
+    if (!viewport || !original) return undefined;
+    viewport.setAttribute("content", "width=device-width, initial-scale=1.0");
+    return () => viewport.setAttribute("content", original);
+  }, []);
   return (
     <div className="min-h-[100dvh] bg-background">
       <header
@@ -33,8 +42,9 @@ export function GuideShell({
         onKeyDown={(e) => e.key === "Escape" && setMenuOpen(false)}
       >
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-4">
-          <Link href="/home" aria-label="Home" className={`min-w-0 max-w-lg flex-1 rounded-md ${focusRing}`} data-testid="guide-home-link">
+          <Link href="/home" className={`min-w-0 max-w-lg flex-1 rounded-md ${focusRing}`} data-testid="guide-home-link">
             <CohortLogos settings={settings} />
+            <span className="sr-only">Home</span>
           </Link>
           <nav className="hidden shrink-0 gap-1 lg:flex" aria-label="Guide">
             {nav.map((item) => (

@@ -196,3 +196,59 @@ mtime_ms = 1798053815776
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/c683cca7-6035-494f-9216-64e3fca17922/520160ef-7a03-42b8-b124-71c1329eacf3"
 storage_version_token = "1798053893583880"
 content_type = "image/png"
+
+[[outputs]]
+id = "6FmlyL7xqB0bfOsnKWEmV"
+uri = "file://generated-artifacts/guide-review/report-1-home-390.png"
+type = "image"
+title = "Home at 390 px"
+description = "Phone-width screenshot from the draft field guide."
+logical_id = "9e0cb7fc-03a4-4593-b074-57b04f9a4e94"
+content_hash = "sha256:00634a49a642d3d646ea14eddd8ae6e6ddd3adade427346e7dc3ab49792c4863"
+size = 253954
+mtime_ms = 1798056397207
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/9e0cb7fc-03a4-4593-b074-57b04f9a4e94/285178df-e9a6-4edf-96f8-41a59d9c60cb"
+storage_version_token = "1798056441953894"
+content_type = "image/png"
+
+[[outputs]]
+id = "IaJSnDprgLqtg8ckILHCu"
+uri = "file://generated-artifacts/guide-review/report-2-create-project-390.png"
+type = "image"
+title = "Create a Project step at 390 px"
+description = "Phone-width screenshot from the draft field guide."
+logical_id = "4299b152-03dc-46e8-b306-040ced530c54"
+content_hash = "sha256:aef525f33a3ef0fceeedf4c8cb7d771abae1a61c66d184a29d6f0a50fa4e751f"
+size = 216643
+mtime_ms = 1798056398595
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/4299b152-03dc-46e8-b306-040ced530c54/ce160d8d-3c66-46db-826d-b5a388f82d6d"
+storage_version_token = "1798056442575547"
+content_type = "image/png"
+
+[[outputs]]
+id = "ja8rId0tp1rYfq1x7qR1C"
+uri = "file://generated-artifacts/guide-review/report-3-challenge-choice-390.png"
+type = "image"
+title = "Challenge my choice step at 390 px"
+description = "Phone-width screenshot from the draft field guide."
+logical_id = "8f4e954c-e62a-4a7f-a121-2b9657e70d88"
+content_hash = "sha256:8f541dd7fd8c8b09accfd0b1462596f8e5628167a6aaef0fd843c3a25713c4ed"
+size = 547266
+mtime_ms = 1798056400171
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/8f4e954c-e62a-4a7f-a121-2b9657e70d88/35c066ba-443b-48fd-a9ae-66fd708507c6"
+storage_version_token = "1798056443194913"
+content_type = "image/png"
+
+[[outputs]]
+id = "qboZYPzdOzyAv0uwG6wiz"
+uri = "file://generated-artifacts/guide-review/report-4-meeting-card-390.png"
+type = "image"
+title = "Filled meeting card at 390 px"
+description = "Phone-width screenshot from the draft field guide."
+logical_id = "988f7e25-5274-43b8-8a72-12887cdeb0bb"
+content_hash = "sha256:98deec4a3b59789f0814b58052bea20a2a68ff273bff6401ab8c1160c67516eb"
+size = 188460
+mtime_ms = 1798056401411
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/988f7e25-5274-43b8-8a72-12887cdeb0bb/5166ba0a-5a97-4ccb-b12c-1db9b8af0613"
+storage_version_token = "1798056443773227"
+content_type = "image/png"

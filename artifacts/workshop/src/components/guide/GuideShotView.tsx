@@ -14,6 +14,7 @@ function ShotFigure({ shot, block }: { shot: GuideShot; block: GuideBlock }) {
   const [view, setView] = useState<View>(() =>
     window.matchMedia("(max-width: 767px)").matches ? "detail" : "wide",
   );
+  const [enlarged, setEnlarged] = useState(false);
   const src = fileUrl(block.files[shot[view]]!);
   const note = shot.note?.trim();
   return (
@@ -34,13 +35,14 @@ function ShotFigure({ shot, block }: { shot: GuideShot; block: GuideBlock }) {
           </button>
         ))}
       </div>
-      <DialogPrimitive.Root>
+      <DialogPrimitive.Root open={enlarged} onOpenChange={setEnlarged}>
         <DialogPrimitive.Trigger asChild>
           <button
             type="button"
             className="block max-w-full cursor-zoom-in rounded-md border bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             data-testid={`guide-shot-enlarge-${shot.id}`}
           >
+            <span className="sr-only">Enlarge: </span>
             <img key={src} src={src} alt={shot.alt} className="block h-auto w-auto max-w-full rounded-md" data-testid={`guide-shot-image-${shot.id}`} />
           </button>
         </DialogPrimitive.Trigger>
@@ -48,6 +50,8 @@ function ShotFigure({ shot, block }: { shot: GuideShot; block: GuideBlock }) {
           <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/80" />
           <DialogPrimitive.Content
             aria-describedby={undefined}
+            // Anywhere but the image itself closes it.
+            onClick={() => setEnlarged(false)}
             className="fixed inset-0 z-50 flex flex-col p-3 outline-none sm:p-6"
             data-testid="guide-shot-dialog"
           >
@@ -60,11 +64,15 @@ function ShotFigure({ shot, block }: { shot: GuideShot; block: GuideBlock }) {
                 <X className="h-5 w-5" aria-hidden />
               </DialogPrimitive.Close>
             </div>
-            <DialogPrimitive.Close asChild>
-              <div className="flex min-h-0 flex-1 overflow-auto" tabIndex={0} role="presentation">
-                <img src={src} alt={shot.alt} className="m-auto block h-auto w-auto max-w-none shrink-0 rounded-md bg-white" onClick={(e) => e.stopPropagation()} />
-              </div>
-            </DialogPrimitive.Close>
+            {/* Focusable so that the arrow keys scroll it. */}
+            <div
+              className="flex min-h-0 flex-1 overflow-auto focus-visible:outline-2 focus-visible:outline-white"
+              tabIndex={0}
+              role="region"
+              aria-label="Enlarged screenshot"
+            >
+              <img src={src} alt={shot.alt} className="m-auto block h-auto w-auto max-w-none shrink-0 rounded-md bg-white" onClick={(e) => e.stopPropagation()} />
+            </div>
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
