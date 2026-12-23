@@ -13,6 +13,15 @@ All participant endpoints require an authenticated session cookie
 
  * OpenAPI spec version: 0.1.0
  */
+export interface ExportFile {
+  id: number;
+  sectionId: string;
+  filename: string;
+  parts: number;
+  /** @nullable */
+  sizeBytes: number | null;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -1326,6 +1335,8 @@ export type NotFoundResponse = ErrorResponse;
  * Conflict — request cannot complete in the current state
  */
 export type ConflictResponse = ErrorResponse;
+
+export type DownloadAdminData200 = { [key: string]: unknown };
 
 export type GetPollResultsParams = {
   sectionId: string;

@@ -15,6 +15,25 @@ All participant endpoints require an authenticated session cookie
  */
 import * as zod from "zod";
 
+export const DownloadAdminDataResponse = zod.record(
+  zod.string(),
+  zod.unknown(),
+);
+
+export const ListExportFilesResponseItem = zod.object({
+  id: zod.number(),
+  sectionId: zod.string(),
+  filename: zod.string(),
+  parts: zod.number(),
+  sizeBytes: zod.number().nullable(),
+});
+export const ListExportFilesResponse = zod.array(ListExportFilesResponseItem);
+
+export const DownloadExportPartParams = zod.object({
+  id: zod.coerce.number().min(1),
+  part: zod.coerce.number().min(1),
+});
+
 export const UploadCohortLogoBody = zod.object({
   filename: zod.string(),
   mimeType: zod.enum(["image/png", "image/jpeg", "image/svg+xml"]),

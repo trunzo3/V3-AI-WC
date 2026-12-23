@@ -57,6 +57,39 @@ tags:
     description: Admin participant management
 
 paths:
+  /admin/export:
+    get:
+      operationId: downloadAdminData
+      responses:
+        '200':
+          description: JSON snapshot with file metadata only
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+  /admin/export/files:
+    get:
+      operationId: listExportFiles
+      responses:
+        '200':
+          description: File inventory with part counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ExportFile' }
+  /admin/export/files/{id}/{part}:
+    get:
+      operationId: downloadExportPart
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: integer, minimum: 1 } }
+        - { in: path, name: part, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200':
+          description: One numbered part of an uploaded file
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '404': { description: Missing file or part }
   /admin/cohort-logos:
     post:
       operationId: uploadCohortLogo
@@ -1473,6 +1506,15 @@ components:
           schema: { $ref: "#/components/schemas/ErrorResponse" }
 
   schemas:
+    ExportFile:
+      type: object
+      required: [id, sectionId, filename, parts, sizeBytes]
+      properties:
+        id: { type: integer }
+        sectionId: { type: string }
+        filename: { type: string }
+        parts: { type: integer }
+        sizeBytes: { type: [integer, 'null'] }
     HealthStatus:
       type: object
       required: [status]

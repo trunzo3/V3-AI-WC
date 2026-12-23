@@ -734,7 +734,7 @@ Participant pages: Home is `/home`, the workshop and its sidebar are `/workshop`
 - Feedback / Cohort, category and sort filters: change the admin review list only.
 - Settings: holds the default Talk card 1 link and the complete data download.
 - Settings / Default link for Talk card 1: supplies the destination when a workshop leaves card 1's link empty.
-- Settings / Export all tables and uploaded files: downloads one JSON with all public tables, row counts, branding, responses and complete base64 file contents; no restore is provided.
+- Settings / Export data: downloads one JSON with all public tables, counts and file metadata, excluding `section_files.storage_path`. The top-level `genericSections` array supports the existing restore script. Export files fetches at most 6 MiB per file request and assembles a ZIP in the browser with section and file ID folders plus `files.json` for exact names. Both downloads are private admin data.
 - Sections: arranges one workshop’s sections and also exposes the shared section library.
 - Sections / Display name: overrides a section title for this workshop only.
 - Sections / Row order: orders sections within a workshop group.

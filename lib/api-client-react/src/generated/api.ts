@@ -90,7 +90,9 @@ import type {
   CohortLogoUpload,
   ConflictResponse,
   ContentVariantsResponse,
+  DownloadAdminData200,
   ErrorResponse,
+  ExportFile,
   FeedbackCategoriesResponse,
   FeedbackListResponse,
   FeedbackResponse,
@@ -131,6 +133,227 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+export const getDownloadAdminDataUrl = () => {
+  return `/api/admin/export`;
+};
+
+export const downloadAdminData = async (
+  options?: RequestInit,
+): Promise<DownloadAdminData200> => {
+  return customFetch<DownloadAdminData200>(getDownloadAdminDataUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getDownloadAdminDataQueryKey = () => {
+  return [`/api/admin/export`] as const;
+};
+
+export const getDownloadAdminDataQueryOptions = <
+  TData = Awaited<ReturnType<typeof downloadAdminData>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof downloadAdminData>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getDownloadAdminDataQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof downloadAdminData>>
+  > = ({ signal }) => downloadAdminData({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof downloadAdminData>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type DownloadAdminDataQueryResult = NonNullable<
+  Awaited<ReturnType<typeof downloadAdminData>>
+>;
+export type DownloadAdminDataQueryError = ErrorType<unknown>;
+
+export function useDownloadAdminData<
+  TData = Awaited<ReturnType<typeof downloadAdminData>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof downloadAdminData>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getDownloadAdminDataQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getListExportFilesUrl = () => {
+  return `/api/admin/export/files`;
+};
+
+export const listExportFiles = async (
+  options?: RequestInit,
+): Promise<ExportFile[]> => {
+  return customFetch<ExportFile[]>(getListExportFilesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListExportFilesQueryKey = () => {
+  return [`/api/admin/export/files`] as const;
+};
+
+export const getListExportFilesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listExportFiles>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listExportFiles>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListExportFilesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listExportFiles>>> = ({
+    signal,
+  }) => listExportFiles({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listExportFiles>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListExportFilesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listExportFiles>>
+>;
+export type ListExportFilesQueryError = ErrorType<unknown>;
+
+export function useListExportFiles<
+  TData = Awaited<ReturnType<typeof listExportFiles>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listExportFiles>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListExportFilesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getDownloadExportPartUrl = (id: number, part: number) => {
+  return `/api/admin/export/files/${id}/${part}`;
+};
+
+export const downloadExportPart = async (
+  id: number,
+  part: number,
+  options?: RequestInit,
+): Promise<Blob> => {
+  return customFetch<Blob>(getDownloadExportPartUrl(id, part), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getDownloadExportPartQueryKey = (id: number, part: number) => {
+  return [`/api/admin/export/files/${id}/${part}`] as const;
+};
+
+export const getDownloadExportPartQueryOptions = <
+  TData = Awaited<ReturnType<typeof downloadExportPart>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  part: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof downloadExportPart>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getDownloadExportPartQueryKey(id, part);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof downloadExportPart>>
+  > = ({ signal }) =>
+    downloadExportPart(id, part, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!(id && part),
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof downloadExportPart>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type DownloadExportPartQueryResult = NonNullable<
+  Awaited<ReturnType<typeof downloadExportPart>>
+>;
+export type DownloadExportPartQueryError = ErrorType<void>;
+
+export function useDownloadExportPart<
+  TData = Awaited<ReturnType<typeof downloadExportPart>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  part: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof downloadExportPart>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getDownloadExportPartQueryOptions(id, part, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 export const getUploadCohortLogoUrl = () => {
   return `/api/admin/cohort-logos`;

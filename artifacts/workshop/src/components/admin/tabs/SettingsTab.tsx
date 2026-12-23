@@ -1,3 +1,4 @@
+import { prepareExport } from "../admin-export";
 import { useEffect, useMemo, useState } from "react";
 import { isAdminAuthError } from "@/lib/auth";
 import {
@@ -16,7 +17,8 @@ import { Save, Download } from "lucide-react";
 const KNOWN_SETTINGS: { key: string; label: string; placeholder?: string }[] = [
   {
     key: "talk_with_anthony_url",
-    label: "Default link for Talk card 1 (used when a workshop leaves it empty)",
+    label:
+      "Default link for Talk card 1 (used when a workshop leaves it empty)",
     placeholder: "https://calendly.com/...",
   },
 ];
@@ -61,23 +63,32 @@ export function SettingsTab() {
     );
   };
 
-  const downloadExport = async () => {
+  const [busy, setBusy] = useState<"data" | "files" | null>(null);
+  const downloadExport = async (kind: "data" | "files") => {
+    setBusy(kind);
     try {
-      const res = await fetch("/api/admin/export", { credentials: "include" });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
+      const blob = await prepareExport(kind);
       const today = new Date().toISOString().slice(0, 10);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `iqmeeteq-all-data-and-files-${today}.json`;
+      a.download = `iqmeeteq-${kind}-${today}.${kind === "data" ? "json" : "zip"}`;
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
-      toast({ title: "Backup downloaded" });
-    } catch {
-      toast({ title: "Export failed", variant: "destructive" });
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast({ title: "Download started" });
+    } catch (error) {
+      toast({
+        title: "Export failed",
+        description:
+          error instanceof Error
+            ? error.message
+            : "The browser could not start the download.",
+        variant: "destructive",
+      });
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -127,18 +138,24 @@ export function SettingsTab() {
                 Data Management
               </h3>
               <p className="text-sm text-muted-foreground mb-3">
-                Download every database table with row counts, all responses,
-                cohort branding, and the complete contents of every uploaded file
-                (base64), in one JSON file. Keep this private: it contains participant data.
+                Export data downloads every table and row count as JSON, with
+                file details but no file contents. Export files downloads a ZIP
+                organized by section. Keep both exports private: they contain
+                participant data.
               </p>
-              <Button
-                onClick={downloadExport}
-                className="bg-primary text-primary-foreground hover:bg-primary/90"
-                data-testid="button-export-data"
-              >
-                <Download className="w-4 h-4 mr-2" />
-                Export all tables and uploaded files (JSON)
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {(["data", "files"] as const).map((kind) => (
+                  <Button
+                    key={kind}
+                    disabled={busy !== null}
+                    onClick={() => downloadExport(kind)}
+                    data-testid={`button-export-${kind}`}
+                  >
+                    <Download className="w-4 h-4 mr-2" />
+                    {busy === kind ? `Preparing ${kind}…` : `Export ${kind}`}
+                  </Button>
+                ))}
+              </div>
             </div>
           </>
         )}
