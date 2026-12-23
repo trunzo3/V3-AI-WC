@@ -16,5 +16,6 @@ All participant endpoints require an authenticated session cookie
 import type { AdminGenericSection } from "./adminGenericSection";
 
 export interface AdminGenericSectionListResponse {
+  uploadedIds?: number[];
   sections: AdminGenericSection[];
 }

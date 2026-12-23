@@ -419,6 +419,7 @@ function DownloadBlock({ fileId, label }: { fileId: number; label: string }) {
 // cleanly — its alt text if present, otherwise nothing — never a broken icon.
 function ImageBlock({
   preview,
+  previewImage,
   fileId,
   width,
   alignment,
@@ -426,6 +427,7 @@ function ImageBlock({
   altText,
 }: {
   preview?: boolean;
+  previewImage?: string;
   fileId: number;
   width?: number;
   alignment: "left" | "center" | "right";
@@ -457,7 +459,7 @@ function ImageBlock({
     <div className="mb-6">
       <figure className={cn("m-0", alignClass)} style={{ maxWidth }}>
         <img
-          src={`/api/${preview ? "admin/" : ""}files/${fileId}/download`}
+          src={previewImage ?? `/api/${preview ? "admin/" : ""}files/${fileId}/download`}
           alt={altText ?? ""}
           onError={() => setFailed(true)}
           className="block w-full h-auto rounded-lg border border-border"
@@ -892,7 +894,9 @@ function LockedSection({
 function GenericSectionView({
   section,
   title,
+  previewImages,
 }: {
+  previewImages?: Record<number,string>;
   section: Section;
   title: string;
 }) {
@@ -1035,6 +1039,7 @@ function GenericSectionView({
             return (
               <ImageBlock
                 preview={!section.id}
+                previewImage={!section.id ? previewImages?.[block.fileId] : undefined}
                 key={`${i}-${block.fileId}`}
                 fileId={block.fileId}
                 width={block.width}
@@ -1078,7 +1083,7 @@ function GenericSectionView({
   );
 }
 
-export function SectionRenderer({ section }: { section: Section }) {
+export function SectionRenderer({ section, previewImages }: { section: Section; previewImages?: Record<number,string> }) {
   if (!section.unlocked) {
     return (
       <LockedSection
@@ -1090,7 +1095,7 @@ export function SectionRenderer({ section }: { section: Section }) {
   }
 
   if (section.isGeneric) {
-    return <GenericSectionView section={section} title={section.title} />;
+    return <GenericSectionView previewImages={previewImages} section={section} title={section.title} />;
   }
 
   // Hardcoded sections render their own component, then any files attached

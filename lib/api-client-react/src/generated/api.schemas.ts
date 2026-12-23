@@ -1116,6 +1116,7 @@ export interface AdminGenericSectionUsageResponse {
 }
 
 export interface AdminGenericSectionListResponse {
+  uploadedIds?: number[];
   sections: AdminGenericSection[];
 }
 

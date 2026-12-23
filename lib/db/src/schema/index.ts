@@ -14,3 +14,4 @@ export * from "./section-files";
 export * from "./poll-responses";
 export * from "./app-data-migrations";
 export * from "./section-versions";
+export * from "./section-uploads";

@@ -1,3 +1,4 @@
+import { SectionUpload } from "../SectionUpload";
 import {Fragment,useRef} from 'react';
 import {AnswerText,VersionDialog,AnswerWarning} from '../EditorDialogs';
 import {BlockPicker,blockName,summary} from '../BlockCatalog';
@@ -1099,9 +1100,10 @@ export function SectionsTab({ cohortId }: Props) {
         </AlertDialogContent>
       </AlertDialog>
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>Sections</CardTitle>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <SectionUpload library={library} dirty={dirty}/>
             <Dialog open={genOpen} onOpenChange={setGenOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" onClick={openCreateGeneric} data-testid="button-add-generic">
@@ -2552,6 +2554,12 @@ export function SectionsTab({ cohortId }: Props) {
                                 </div>
                               </div>
                               <div className="flex items-center gap-2">
+                                {!alreadyInCohort && genericsQ.data?.uploadedIds?.includes(g.id) && (
+                                  <Button variant="ghost" size="icon" aria-label={`Edit ${g.title}`}
+                                    data-testid={`button-edit-library-${g.id}`} onClick={() => openEditGeneric(g)}>
+                                    <Pencil className="w-4 h-4" />
+                                  </Button>
+                                )}
                                 <Button
                                   variant="outline"
                                   size="sm"

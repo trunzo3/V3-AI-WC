@@ -1,0 +1,326 @@
+import { z } from "zod/v4";
+import {
+  db,
+  cohortsTable,
+  cohortGroupsTable,
+  cohortSectionsTable,
+  genericSectionsTable,
+  libraryTopicsTable,
+  type GenericContentBlock as Block,
+} from "@workspace/db";
+import { eq, asc } from "drizzle-orm";
+import { baseSectionId, getHardcodedSection } from "./sections";
+import {
+  contentBlockSchema,
+  genericCreateSchema,
+  validateFieldKeys,
+  SECTION_PLACEHOLDER_RE,
+} from "./section-content";
+import { UploadProblem, type Asset } from "./upload-package";
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+const name = z.string().trim().min(1).max(80);
+const input = genericCreateSchema
+  .pick({
+    title: true,
+    goalText: true,
+    sectionType: true,
+    badgeLabel: true,
+    showNotesField: true,
+    includeInWorkbook: true,
+  })
+  .extend({
+    key: z
+      .string()
+      .regex(
+        /^[a-z][a-z0-9-]{0,63}$/,
+        "Use a short key beginning with a lowercase letter, then lowercase letters, numbers or hyphens.",
+      ),
+    topic: name.default("Uploads"),
+    group: name.default("Uploaded sections"),
+    order: z.number().int().positive().max(2147483647).optional(),
+    blocks: z.array(z.record(z.string(), z.unknown())).max(200),
+  })
+  .strict();
+function fields(blocks: Block[]) {
+  return new Set(
+    blocks.flatMap((b) =>
+      b.type === "field"
+        ? [b.fieldKey]
+        : b.type === "form"
+          ? b.fields.map((f) => f.fieldKey)
+          : [],
+    ),
+  );
+}
+const norm = (s: string) => s.trim().toLowerCase();
+export async function review(
+  tx: Tx,
+  cohortId: number | null,
+  document: unknown,
+  assets: Map<string, Asset>,
+) {
+  const root = z
+    .strictObject({ sections: z.array(z.unknown()).min(1).max(100) })
+    .safeParse(document);
+  if (!root.success)
+    throw new UploadProblem(
+      "Use one object containing a sections list of 1 to 100 sections.",
+    );
+  if (cohortId) {
+    const [cohort] = await tx
+      .select({ converted: cohortsTable.groupsConvertedAt })
+      .from(cohortsTable)
+      .where(eq(cohortsTable.id, cohortId));
+    if (!cohort?.converted)
+      throw new UploadProblem("Choose a cohort with editable groups.");
+  }
+  const library = await tx
+    .select({
+      id: genericSectionsTable.id,
+      title: genericSectionsTable.title,
+      slug: genericSectionsTable.slug,
+      blocks: genericSectionsTable.contentBlocks,
+      notes: genericSectionsTable.showNotesField,
+    })
+    .from(genericSectionsTable);
+  const sources = new Map(
+    library.flatMap(
+      (s) =>
+        [
+          [`generic_${s.id}`, s],
+          ...(s.slug ? [[s.slug, s] as const] : []),
+        ] as const,
+    ),
+  );
+  const current = cohortId
+    ? await tx
+        .select()
+        .from(cohortSectionsTable)
+        .where(eq(cohortSectionsTable.cohortId, cohortId))
+        .orderBy(asc(cohortSectionsTable.id))
+    : [];
+  const titles = new Set(
+    current
+      .flatMap((r) => [
+        r.displayName,
+        sources.get(baseSectionId(r.sectionId))?.title,
+        getHardcodedSection(r.sectionId)?.title,
+      ])
+      .filter((s): s is string => !!s)
+      .map(norm),
+  );
+  const groups = cohortId
+    ? await tx
+        .select()
+        .from(cohortGroupsTable)
+        .where(eq(cohortGroupsTable.cohortId, cohortId))
+        .orderBy(asc(cohortGroupsTable.id))
+    : [];
+  const topics = await tx
+    .select()
+    .from(libraryTopicsTable)
+    .orderBy(asc(libraryTopicsTable.id));
+  const errors: string[] = [],
+    warnings: string[] = [];
+  const keys = new Set<string>();
+  const used = new Set<number>();
+  let storedBytes = 0;
+  const sections = root.data.sections.flatMap((raw, i) => {
+    let parsed = input.safeParse(raw);
+    if (!parsed.success) {
+      for (const issue of parsed.error.issues) {
+        const [first, index] = issue.path;
+        errors.push(
+          `Section ${i + 1}${first === "blocks" && typeof index === "number" ? `, block ${index + 1}` : `: ${String(first ?? "settings")}`}: ${issue.message}`,
+        );
+      }
+      // Keep valid blocks visible while reporting every invalid section setting.
+      const partial = z.record(z.string(), z.unknown()).safeParse(raw);
+      const fallback: Record<string, unknown> = {
+        key: `invalid-${i + 1}`,
+        title: `Section ${i + 1}`,
+        blocks: [],
+      };
+      if (partial.success)
+        for (const [key, value] of Object.entries(partial.data)) {
+          if (
+            Object.hasOwn(input.shape, key) &&
+            input.shape[key as keyof typeof input.shape].safeParse(value)
+              .success
+          )
+            fallback[key] = value;
+        }
+      parsed = input.safeParse(fallback);
+      if (!parsed.success) return [];
+    }
+    const { blocks, ...meta } = parsed.data;
+    const label = `Section ${i + 1} (${meta.title})`;
+    if (keys.has(meta.key))
+      errors.push(`${label}: the key “${meta.key}” is already used.`);
+    keys.add(meta.key);
+    if (cohortId && titles.has(norm(meta.title)))
+      warnings.push(
+        `${label}: this title already exists in the cohort or upload. A separate section will be added.`,
+      );
+    titles.add(norm(meta.title));
+    const contentBlocks: Block[] = [];
+    const positions: number[] = [];
+    const localFiles = new Set<number>();
+    for (const [j, block] of blocks.entries()) {
+      const problem = (message: string) =>
+        errors.push(`${label}, block ${j + 1}: ${message}`);
+      if (block.type === "guide") {
+        problem("Guide modules cannot be uploaded here.");
+        continue;
+      }
+      let candidate = block;
+      if (block.type === "image" || block.type === "download") {
+        const { file, ...rest } = block;
+        const asset = typeof file === "string" ? assets.get(file) : null;
+        if (
+          !asset ||
+          "fileId" in block ||
+          (block.type === "image" && !asset.mimeType.startsWith("image/"))
+        ) {
+          problem(
+            "Set file to the exact path of a matching image or download in this ZIP.",
+          );
+          continue;
+        }
+        used.add(asset.id);
+        if (!localFiles.has(asset.id)) storedBytes += asset.bytes.length;
+        localFiles.add(asset.id);
+        candidate = {
+          ...rest,
+          fileId: asset.id,
+          ...(block.type === "download" && !rest.label
+            ? { label: asset.filename }
+            : {}),
+        };
+      }
+      const check = contentBlockSchema.safeParse(candidate);
+      if (!check.success) {
+        for (const e of check.error.issues)
+          problem(
+            `${e.path.join(".") || "type"}: ${e.code === "invalid_union" ? "Choose a supported block type or setting from the format guide." : e.message}`,
+          );
+        continue;
+      }
+      const b = check.data;
+      for (const key of Object.keys(candidate))
+        if (!Object.hasOwn(b, key)) problem(`Unknown setting “${key}”.`);
+      if (
+        (b.type === "link" && !/^https?:\/\//i.test(b.url.trim())) ||
+        (b.type === "link" && !URL.canParse(b.url))
+      )
+        problem("Use a complete http or https web address.");
+      for (const prop of [
+        "items",
+        "cards",
+        "questions",
+        "fields",
+        "recapFields",
+      ]) {
+        const children = candidate[prop];
+        if (!Array.isArray(children)) continue;
+        const allowed: Record<string, string[]> = {
+          items: ["title", "body"],
+          cards: ["title", "body"],
+          fields: [
+            "label",
+            "fieldKey",
+            "helpText",
+            "heading",
+            "placeholder",
+            "multiline",
+            "identifier",
+          ],
+          questions: [
+            "questionKey",
+            "text",
+            "details",
+            "choices",
+            "choiceType",
+            "allowComment",
+            "commentLabel",
+          ],
+          recapFields: ["fieldKey", "label"],
+        };
+        children.forEach((child, index) => {
+          for (const k of Object.keys(child ?? {}))
+            if (!allowed[prop].includes(k))
+              problem(`Unknown ${prop} setting “${k}” in item ${index + 1}.`);
+        });
+      }
+      const keyError = validateFieldKeys([...contentBlocks, b]);
+      if (keyError) {
+        problem(keyError);
+        continue;
+      }
+      if (b.type === "form" && b.template) {
+        const local = b.template.replace(SECTION_PLACEHOLDER_RE, "");
+        for (const m of local.matchAll(/\{([^{}]+)\}/g))
+          if (
+            !b.fields.some((f) => !f.identifier && f.fieldKey === m[1].trim())
+          )
+            problem(`No copyable form field called “${m[1]}”.`);
+      }
+      positions.push(j + 1);
+      contentBlocks.push(b);
+    }
+    return [
+      {
+        ...meta,
+        contentBlocks,
+        positions,
+        label,
+        order: meta.order ?? i + 1,
+        newGroup:
+          !!cohortId && !groups.some((g) => norm(g.name) === norm(meta.group)),
+      },
+    ];
+  });
+  if (storedBytes > 24 * 1024 * 1024)
+    errors.push(
+      "Files copied across sections would exceed 24 MB. Reduce repeated images or PDFs.",
+    );
+  for (const [path, a] of assets)
+    if (!used.has(a.id))
+      errors.push(`${path}: this file is not referenced by any block.`);
+  for (const s of sections) {
+    const line = (j: number, m: string) =>
+      errors.push(`${s.label}, block ${s.positions[j]}: ${m}`);
+    s.contentBlocks.forEach((b, j) => {
+      const text =
+        b.type === "field"
+          ? b.prefill
+          : b.type === "form"
+            ? b.template
+            : b.type === "prompt"
+              ? b.content
+              : undefined;
+      const links = [...(text ?? "").matchAll(SECTION_PLACEHOLDER_RE)].map(
+        (m) => [m[1], m[2]],
+      );
+      if (b.type === "recap")
+        for (const f of b.recapFields) links.push([b.source, f.fieldKey]);
+      if (/\{\{|\}\}/.test((text ?? "").replace(SECTION_PLACEHOLDER_RE, "")))
+        line(j, "Use {{section-key:field-key}} for each answer link.");
+      for (const [ref, key] of links) {
+        const local = sections.find((x) => x.key === ref),
+          existing = sources.get(ref);
+        const blocks = local?.contentBlocks ?? existing?.blocks;
+        if (!blocks) {
+          if (!getHardcodedSection(ref) || !key)
+            line(j, `No section or answer found for “${ref}:${key}”.`);
+        } else if (
+          !fields(blocks).has(key) &&
+          !(key === "notes" && (local?.showNotesField ?? existing?.notes))
+        )
+          line(j, `No answer called “${key}” in “${ref}”.`);
+      }
+    });
+  }
+  return { groups, topics, current, sections, errors, warnings };
+}
+export type Review = Awaited<ReturnType<typeof review>>;

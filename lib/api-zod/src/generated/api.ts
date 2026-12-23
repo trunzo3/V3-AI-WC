@@ -1650,6 +1650,7 @@ export const adminListGenericSectionsResponseSectionsItemContentBlocksItemQuesti
 export const adminListGenericSectionsResponseSectionsItemContentBlocksItemQuestionsItemChoicesMin = 2;
 
 export const AdminListGenericSectionsResponse = zod.object({
+  uploadedIds: zod.array(zod.number()).optional(),
   sections: zod.array(
     zod.object({
       id: zod.number(),

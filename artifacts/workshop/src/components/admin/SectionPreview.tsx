@@ -26,9 +26,11 @@ export function SectionPreview({
   draft,
   library,
   fileIds,
+  images,
 }: {
   draft: Draft;
-  library: Section[];
+  library: Pick<Section,"id"|"slug"|"title"|"contentBlocks">[];
+  images?:Record<number,string>;
   fileIds?: number[];
 }) {
   const [client] = useState(
@@ -82,7 +84,7 @@ export function SectionPreview({
         {blocks.map((b, i) =>
           b.type === "guide" ? <GuideBlockSummary key={i} block={b} /> : null,
         )}
-        <SectionRenderer
+        <SectionRenderer previewImages={images}
           section={{
             id: "",
             title: draft.title,

@@ -10,7 +10,7 @@ it only regenerates the API client/zod types from the OpenAPI enum.
 1. `lib/db/src/schema/generic-sections.ts` — the `GenericContentBlock` union is
    the `$type<...>` of the `content_blocks` jsonb column. If a new variant is
    missing here, api-server db insert/update typechecks fail.
-2. `artifacts/api-server/src/routes/admin.ts` — `contentBlockSchema` is a
+2. `artifacts/api-server/src/lib/section-content.ts` — `contentBlockSchema` is a
    hand-written zod `discriminatedUnion("type", [...])` used to validate blocks
    on section save. A block whose `type` isn't a variant here is REJECTED on
    save (discriminatedUnion errors on unknown discriminant); unknown extra

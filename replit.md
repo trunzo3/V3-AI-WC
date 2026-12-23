@@ -72,7 +72,7 @@ Two surface areas:
     and exposes per-row **View** (read-only preview dialog) and **Add to
     group…** (menu of the selected cohort's groups → appends a new
     cohort_section row); rows already present in the cohort show an "In this
-    cohort" badge. There is no inline edit pencil on the library list (edit
+    cohort" badge. Only uploaded sections outside the current cohort have an inline library pencil (other editing
     happens in the dedicated create/edit dialog, which has a Topic select and,
     on create, an optional "Also add to group").
   - **Groups replace the fixed levels 1–4** (see "Groups and topics" below).
@@ -825,3 +825,6 @@ Startup wording update: before serving requests, `admin-cleanup-stored-wording` 
 Startup visibility update: `split-cohort-visibility` runs once in a transaction before serving, copying each existing cohort's frozen `show_coaching_links` value to both new switches. Its `app_data_migrations` report records each cohort's ID, name, old value and both copied values for post-publish verification. Later restarts preserve independently edited switches. Publish applies the two new columns; this data update contains no schema changes.
 
 Audit caveat: recap blocks render but have no dedicated editor in Sections.
+
+- Admin Participants shows distinct worked sections, computed from nonblank notes, submissions and workflow maps. Only status and section metadata reach the activity list.
+- Sections uploads post the original JSON/ZIP as binary to `/api/admin/section-uploads` for read-only preview and again with the review token for atomic addition. The format guide uses the block catalog. `section_uploads` keeps IDs and a checksum, not file bodies. Undo is available in the completion dialog and rejects subsequent work, dependencies and edits. New placement order is relative within the appended batch; groups start locked.
