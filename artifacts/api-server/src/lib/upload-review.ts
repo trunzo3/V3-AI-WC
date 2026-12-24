@@ -9,12 +9,14 @@ import {
   type GenericContentBlock as Block,
 } from "@workspace/db";
 import { eq, asc } from "drizzle-orm";
+import { getBuiltinConversion } from "./builtin-conversions";
 import { baseSectionId, getHardcodedSection } from "./sections";
 import {
   contentBlockSchema,
   genericCreateSchema,
   validateFieldKeys,
   SECTION_PLACEHOLDER_RE,
+  answerLinkTexts,
 } from "./section-content";
 import { UploadProblem, type Asset } from "./upload-package";
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -291,27 +293,32 @@ export async function review(
     const line = (j: number, m: string) =>
       errors.push(`${s.label}, block ${s.positions[j]}: ${m}`);
     s.contentBlocks.forEach((b, j) => {
-      const text =
-        b.type === "field"
-          ? b.prefill
-          : b.type === "form"
-            ? b.template
-            : b.type === "prompt"
-              ? b.content
-              : undefined;
-      const links = [...(text ?? "").matchAll(SECTION_PLACEHOLDER_RE)].map(
-        (m) => [m[1], m[2]],
+      const texts = answerLinkTexts(b);
+      const links = texts.flatMap((text) =>
+        [...text.matchAll(SECTION_PLACEHOLDER_RE)].map((m) => [m[1], m[2]]),
       );
       if (b.type === "recap")
         for (const f of b.recapFields) links.push([b.source, f.fieldKey]);
-      if (/\{\{|\}\}/.test((text ?? "").replace(SECTION_PLACEHOLDER_RE, "")))
+      if (
+        texts.some((text) =>
+          /\{\{|\}\}/.test(text.replace(SECTION_PLACEHOLDER_RE, "")),
+        )
+      )
         line(j, "Use {{section-key:field-key}} for each answer link.");
       for (const [ref, key] of links) {
         const local = sections.find((x) => x.key === ref),
           existing = sources.get(ref);
         const blocks = local?.contentBlocks ?? existing?.blocks;
         if (!blocks) {
-          if (!getHardcodedSection(ref) || !key)
+          const builtin = getBuiltinConversion(baseSectionId(ref));
+          const valid =
+            builtin?.kind === "convertible"
+              ? (key === "notes" && builtin.showNotesField) ||
+                fields(
+                  builtin.blocks({ llmTools: [], variants: new Map() }),
+                ).has(key)
+              : key === "notes";
+          if (!getHardcodedSection(ref) || !valid)
             line(j, `No section or answer found for “${ref}:${key}”.`);
         } else if (
           !fields(blocks).has(key) &&

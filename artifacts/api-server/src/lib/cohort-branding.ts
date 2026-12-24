@@ -17,5 +17,6 @@ export const cohortSettingsSchema = z.object({
     link: link.optional(),
   })).max(2).optional(),
   facilitatorMessageHeading: z.string().max(200).optional(),
+  showBackNext:z.boolean().optional(),
   guide: guideSettingSchema.optional(),
 }).catchall(z.unknown());

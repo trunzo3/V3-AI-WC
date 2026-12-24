@@ -1,3 +1,4 @@
+import {useSectionSave} from "@/hooks/use-section-saves";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   useGetWorkflowMap,
@@ -273,27 +274,31 @@ export function WorkflowConfigurator({
     initialized.current = true;
   }, [isSuccess, mapResp]);
 
-  // Debounced save.
-  useEffect(() => {
-    if (!initialized.current) return;
-    const payload = JSON.stringify({ workflows });
-    if (payload === lastSaved.current) return;
+  const inflight = useRef<Promise<boolean> | null>(null);
+  const latest = useRef(workflows);
+  const saveMap = useCallback(async () => {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => {
-      upsertMutation.mutate(
-        { data: { data: { workflows } } as any },
-        {
-          onSuccess: () => {
-            lastSaved.current = payload;
-            qc.invalidateQueries({ queryKey: getGetWorkflowMapQueryKey() });
-          },
-        },
-      );
-    }, 1000);
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
+    if (inflight.current) return inflight.current;
+    if (!initialized.current) return true;
+    const run = async () => {
+      while (JSON.stringify({workflows:latest.current}) !== lastSaved.current) {
+        const data={workflows:latest.current};
+        try { await upsertMutation.mutateAsync({data:{data} as any}); }
+        catch { return false; }
+        lastSaved.current=JSON.stringify(data);
+        void qc.invalidateQueries({queryKey:getGetWorkflowMapQueryKey()});
+      }
+      return true;
     };
-  }, [workflows, qc, upsertMutation]);
+    inflight.current=run().finally(()=>{inflight.current=null});
+    return inflight.current;
+  },[qc,upsertMutation.mutateAsync]);
+  useSectionSave(saveMap);
+  useEffect(()=>{
+    latest.current=workflows;
+    debounceRef.current=setTimeout(saveMap,1000);
+    return ()=>{if(debounceRef.current)clearTimeout(debounceRef.current)};
+  },[workflows,saveMap]);
 
   const addWorkflow = useCallback(() => {
     setWorkflows((prev) => [...prev, emptyWorkflow()]);

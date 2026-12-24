@@ -26,15 +26,19 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { CohortLogos } from "./CohortLogos";
 import { talkCards } from "@/lib/cohort-branding";
-import { MessageSquarePlus } from "lucide-react";
+import {Sidebar,type SidebarProps} from "./Sidebar";
+import {Sheet,SheetContent,SheetTrigger,SheetTitle} from "@/components/ui/sheet";
+import { Menu,MessageSquarePlus } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getListSectionsQueryKey } from "@workspace/api-client-react";
 
 interface TopNavProps {
+  sidebar:SidebarProps;
   onLogoClick?: () => void;
 }
 
-export function TopNav({ onLogoClick }: TopNavProps) {
+export function TopNav({ onLogoClick,sidebar }: TopNavProps) {
+  const [open,setOpen]=useState(false);
   const [code, setCode] = useState("");
   const unlockMutation = useUnlockSection();
   const { toast } = useToast();
@@ -111,31 +115,42 @@ export function TopNav({ onLogoClick }: TopNavProps) {
     );
   };
 
-  return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-16 items-center justify-between px-4 md:px-6">
-        <div className={`min-w-0 flex-1 max-w-lg mr-3 ${onLogoClick ? "cursor-pointer" : ""}`} onClick={onLogoClick}>
-          <CohortLogos settings={meResp?.cohort?.settings} />
-        </div>
-
-        <div className="flex items-center gap-3 md:gap-4">
-          <form onSubmit={handleUnlock} className="hidden md:flex items-center gap-2">
+  const unlockForm=(mobile:boolean)=>(
+          <form onSubmit={handleUnlock} className={mobile?"flex items-center gap-2 p-3 pr-12 border-b":"hidden md:flex items-center gap-2"}>
             <Input
               placeholder="Enter Code"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              className="w-32 uppercase tracking-wider"
-              data-testid="input-unlock-code"
+              aria-label="Section code" className={mobile ? "min-w-0 uppercase tracking-wider":"w-32 uppercase tracking-wider"}
+              data-testid={mobile?"mobile-unlock-code":"input-unlock-code"}
             />
             <Button
               type="submit"
               variant="secondary"
               disabled={unlockMutation.isPending}
-              data-testid="button-unlock"
+              data-testid={mobile?"mobile-unlock":"button-unlock"}
             >
               Unlock
             </Button>
           </form>
+  );
+  return (
+    <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="flex h-16 items-center justify-between px-4 md:px-6">
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger asChild><Button variant="ghost" size="icon" className="md:hidden mr-2" aria-label="Menu"><Menu/></Button></SheetTrigger>
+          <SheetContent side="left" className="w-[90vw] max-w-sm p-0 overflow-y-auto" aria-describedby={undefined}>
+            <SheetTitle className="sr-only">Workshop menu</SheetTitle>
+            {unlockForm(true)}
+            <Sidebar {...sidebar} mobile onSelectSection={id=>{setOpen(false);sidebar.onSelectSection(id)}}/>
+          </SheetContent>
+        </Sheet>
+        <div className={`min-w-0 flex-1 max-w-lg mr-3 ${onLogoClick ? "cursor-pointer" : ""}`} onClick={onLogoClick}>
+          <CohortLogos settings={meResp?.cohort?.settings} />
+        </div>
+
+        <div className="flex items-center gap-3 md:gap-4">
+          {unlockForm(false)}
 
           <Dialog open={feedbackOpen} onOpenChange={setFeedbackOpen}>
             <DialogTrigger asChild>

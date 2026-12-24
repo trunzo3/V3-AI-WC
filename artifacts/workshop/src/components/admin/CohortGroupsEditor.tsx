@@ -247,7 +247,7 @@ export function CohortGroupsEditor({ cohortId, compact = false }: Props) {
               type="button"
               size="icon"
               variant="ghost"
-              className="h-7 w-7 shrink-0 text-destructive disabled:text-muted-foreground"
+              className="h-7 w-7 shrink-0 text-destructive aria-disabled:text-muted-foreground aria-disabled:opacity-50 disabled:text-muted-foreground"
               disabled={!converted || deleteMut.isPending}
               aria-disabled={!!g.sectionCount}
               aria-describedby={blocked === g.id ? `group-message-${g.id}` : undefined}
@@ -264,7 +264,7 @@ export function CohortGroupsEditor({ cohortId, compact = false }: Props) {
             </Button>
             {blocked === g.id && !!g.sectionCount && (
               <p role="status" id={`group-message-${g.id}`} className="basis-full rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-950">
-                This group still has sections, including any hidden ones. Move or remove them first.
+                Remove this group's sections and save before deleting it.
               </p>
             )}
           </li>

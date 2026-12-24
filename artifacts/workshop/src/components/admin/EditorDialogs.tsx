@@ -13,7 +13,13 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { answerFields, SectionPreview } from "./SectionPreview";
+import {
+  answerFields,
+  shortQuestion,
+  displayLinks,
+  type Source,
+} from "./answer-names";
+import { SectionPreview } from "./SectionPreview";
 
 export function AnswerText({
   library,
@@ -21,12 +27,60 @@ export function AnswerText({
   insert,
   ...props
 }: ComponentProps<typeof Textarea> & {
-  library: Section[];
+  library: Source[];
   localFields?: GenericFormField[];
   insert: (value: string) => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
-  const [selection, setSelection] = useState<[number, number]>();
+  const selection = useRef([0, 0]);
+  const links = displayLinks(String(props.value ?? ""), library);
+  return (
+    <>
+      <Textarea
+        {...props}
+        ref={ref}
+        value={links.text}
+        onChange={(e) => insert(links.save(e.target.value))}
+      />
+      <AnswerPicker
+        library={library}
+        localFields={localFields}
+        beforeOpen={() => {
+          const el = ref.current!;
+          selection.current = [el.selectionStart, el.selectionEnd];
+        }}
+        insert={(code) => {
+          const [start, end] = selection.current;
+          const label = links.show(code);
+          insert(
+            links.save(
+              links.text.slice(0, start) + label + links.text.slice(end),
+            ),
+          );
+          requestAnimationFrame(() => {
+            ref.current?.focus();
+            ref.current?.setSelectionRange(
+              start + label.length,
+              start + label.length,
+            );
+          });
+        }}
+      />
+    </>
+  );
+}
+export function AnswerPicker({
+  library,
+  localFields,
+  insert,
+  beforeOpen,
+}: {
+  library: Source[];
+  localFields?: GenericFormField[];
+  insert: (code: string) => void;
+  beforeOpen?: () => void;
+}) {
+  const [selection, setSelection] = useState(false);
   const [id, setId] = useState(0);
   const sources = selection
     ? library
@@ -42,33 +96,29 @@ export function AnswerText({
     });
   const source = sources.find((s) => s.id === id) ?? sources[0];
   const select = (key: string) => {
-    if (!selection || !source || !ref.current) return;
-    const [start, end] = selection;
-    const value = ref.current.value;
-    const code = !source.id ? `{${key}}` : `{{generic_${source.id}:${key}}}`;
-    insert(value.slice(0, start) + code + value.slice(end));
-    setSelection(undefined);
-    requestAnimationFrame(() => {
-      ref.current?.focus();
-      ref.current?.setSelectionRange(start + code.length, start + code.length);
-    });
+    if (!source) return;
+    insert(
+      !source.id
+        ? `{${key}}`
+        : `{{${source.id === -1 ? "@self" : `generic_${source.id}`}:${key}}}`,
+    );
+    setSelection(false);
   };
   return (
     <>
-      <Textarea {...props} ref={ref} />
       <Button
         size="sm"
         variant="outline"
         className="mt-1"
         onClick={() => {
-          const el = ref.current!;
-          setSelection([el.selectionStart, el.selectionEnd]);
+          beforeOpen?.();
+          setSelection(true);
         }}
       >
         Insert an answer
       </Button>
-      <Dialog open={!!selection} onOpenChange={() => setSelection(undefined)}>
-        <DialogContent>
+      <Dialog open={!!selection} onOpenChange={() => setSelection(false)}>
+        <DialogContent aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle>Insert an answer</DialogTitle>
           </DialogHeader>
@@ -84,7 +134,7 @@ export function AnswerText({
                   {sources.map((s) => (
                     <option value={s.id} key={s.id}>
                       {s.title}
-                      {s.id ? ` · #${s.id}` : ""}
+                      {s.id > 0 ? ` · #${s.id}` : ""}
                     </option>
                   ))}
                 </select>
@@ -97,7 +147,7 @@ export function AnswerText({
                     key={f.fieldKey}
                     onClick={() => select(f.fieldKey!)}
                   >
-                    {f.label || f.fieldKey}
+                    {shortQuestion(f.label || f.fieldKey || "")}
                     <span className="block text-xs font-mono text-muted-foreground">
                       {f.fieldKey}
                     </span>
@@ -105,9 +155,9 @@ export function AnswerText({
                 ))}
               </div>
             </>
-          ) : (
+          ) : selection ? (
             <p>No saved questions available.</p>
-          )}
+          ) : null}
         </DialogContent>
       </Dialog>
     </>

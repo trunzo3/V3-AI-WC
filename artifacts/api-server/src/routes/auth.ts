@@ -12,6 +12,17 @@ import {
   type Cohort,
 } from "@workspace/db";
 
+// A retained guide configuration is not itself a module. Keep it for later
+// reattachment, but only expose it to participants while a module is attached.
+async function participantSettings(cohort: Cohort) {
+  const settings=cohort.settings;
+  if(typeof settings?.guide!=="string")return settings;
+  const {rows}=await db.execute(sql`select 1 from cohort_sections s join generic_sections g on s.section_id='generic_'||g.id where s.cohort_id=${cohort.id} and g.content_blocks @> '[{"type":"guide"}]'::jsonb limit 1`);
+  if(rows.length)return settings;
+  const {guide,...ordinary}=settings;
+  return ordinary;
+}
+
 const router: IRouter = Router();
 
 // `cohortCode` is optional so the email-first returning flow on the
@@ -164,7 +175,7 @@ router.post("/auth/login", async (req, res) => {
     participant,
     isNew,
     // Lets the client pick the guide layout before the cohort has loaded.
-    guide: typeof cohort?.settings?.["guide"] === "string",
+    guide: typeof (await participantSettings(cohort!))?.guide === "string",
   });
 });
 
@@ -224,7 +235,7 @@ router.get("/auth/me", async (req, res) => {
         showCoachingLinks: row.cohort.showCoachingLinks,
         showSelfAssessment: row.cohort.showSelfAssessment,
         showContactCards: row.cohort.showContactCards,
-        settings: row.cohort.settings,
+        settings: await participantSettings(row.cohort),
         levelNames: getCohortLevelNames(row.cohort.settings),
         groups: (await getCohortGroups(row.cohort)).map((g) => ({
           id: g.id,

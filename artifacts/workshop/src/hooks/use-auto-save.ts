@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useUpsertNote, useGetNotes, getGetNotesQueryKey } from "@workspace/api-client-react";
+import { useGetNotes, getGetNotesQueryKey } from "@workspace/api-client-react";
 
+import { useSectionSave } from "./use-section-saves";
+import { getSession } from "@/lib/auth";
 const PREFIX = (import.meta as any).env?.BASE_URL?.replace(/\/$/, "") ?? "";
 
 // Module-level cache: survives component unmount/remount during tab switches.
@@ -54,12 +56,16 @@ function saveNoteDirectly(
     .catch(() => false);
 }
 
-export function useAutoSave(sectionId: string, fieldKey: string, defaultValue: string = "") {
+export function useAutoSave(
+  sectionId: string,
+  fieldKey: string,
+  defaultValue: string = "",
+) {
+  const cacheKey = `${getSession()?.participantId}:${sectionId}`;
   const [value, setValue] = useState<string>(() => {
-    return getCached(sectionId, fieldKey) ?? defaultValue;
+    return getCached(cacheKey, fieldKey) ?? defaultValue;
   });
 
-  const { mutate: saveNote } = useUpsertNote();
   const queryClient = useQueryClient();
   const queryClientRef = useRef(queryClient);
   useEffect(() => {
@@ -71,13 +77,8 @@ export function useAutoSave(sectionId: string, fieldKey: string, defaultValue: s
   const initialized = useRef(false);
   const pendingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const sectionIdRef = useRef(sectionId);
-  const fieldKeyRef = useRef(fieldKey);
-  useEffect(() => {
-    sectionIdRef.current = sectionId;
-    fieldKeyRef.current = fieldKey;
-  }, [sectionId, fieldKey]);
-
+  const dirty = useRef(false);
+  const sending = useRef<Promise<boolean> | null>(null);
   const { data: notesResp, isSuccess } = useGetNotes(sectionId, {
     query: {
       enabled: !!sectionId,
@@ -88,93 +89,74 @@ export function useAutoSave(sectionId: string, fieldKey: string, defaultValue: s
   });
 
   useEffect(() => {
-    if (!isSuccess) return;
+    if (!isSuccess || dirty.current || sending.current) return;
     const notes = notesResp?.notes ?? [];
     const serverNote = notes.find((n) => n.fieldKey === fieldKey);
     const serverContent = serverNote ? serverNote.content : defaultValue;
 
     if (!initialized.current) {
-      const localContent = getCached(sectionId, fieldKey);
+      const localContent = getCached(cacheKey, fieldKey);
       const initial = localContent ?? serverContent;
       setValue(initial);
       currentValueRef.current = initial;
-      lastSavedRef.current = initial;
+      lastSavedRef.current = serverContent;
+      dirty.current = initial !== serverContent;
       initialized.current = true;
       if (localContent !== undefined && localContent === serverContent) {
-        clearCached(sectionId, fieldKey);
+        clearCached(cacheKey, fieldKey);
       }
     } else {
       if (currentValueRef.current === lastSavedRef.current) {
         setValue(serverContent);
         currentValueRef.current = serverContent;
         lastSavedRef.current = serverContent;
-        clearCached(sectionId, fieldKey);
+        clearCached(cacheKey, fieldKey);
       }
     }
   }, [isSuccess, notesResp, fieldKey, sectionId, defaultValue]);
 
-  useEffect(() => {
-    currentValueRef.current = value;
-  }, [value]);
-
-  // (a) Debounce: save 1.5s after last keystroke
-  useEffect(() => {
-    if (!initialized.current) return;
-    if (value === lastSavedRef.current) return;
+  // Blur and navigation await the same request. If typing continues during it,
+  // serialize the newer value behind it rather than racing two writes.
+  const flushSave = useCallback((): Promise<boolean> => {
     if (pendingTimerRef.current) clearTimeout(pendingTimerRef.current);
-    pendingTimerRef.current = setTimeout(() => {
-      saveNote(
-        { sectionId, data: { fieldKey, content: value } },
-        { onSuccess: () => invalidateAllNotesQueries(queryClientRef.current) },
-      );
-      lastSavedRef.current = value;
-      clearCached(sectionId, fieldKey);
-      pendingTimerRef.current = null;
-    }, 1500);
-    return () => {
-      if (pendingTimerRef.current) clearTimeout(pendingTimerRef.current);
-    };
-  }, [value, sectionId, fieldKey, saveNote]);
-
-  // (c) Unmount: flush unsaved data via cache + keepalive fetch.
-  useEffect(() => {
-    return () => {
-      if (!initialized.current) return;
-      const curr = currentValueRef.current;
-      if (curr === lastSavedRef.current) return;
-      if (pendingTimerRef.current) {
-        clearTimeout(pendingTimerRef.current);
-        pendingTimerRef.current = null;
+    if (sending.current) return sending.current;
+    if (!sectionId || !dirty.current) return Promise.resolve(true);
+    const send = async () => {
+      while (dirty.current) {
+        const content = currentValueRef.current;
+        if (!(await saveNoteDirectly(sectionId, fieldKey, content)))
+          return false;
+        lastSavedRef.current = content;
+        dirty.current = currentValueRef.current !== content;
+        if (getCached(cacheKey, fieldKey) === content)
+          clearCached(cacheKey, fieldKey);
       }
-      setCached(sectionIdRef.current, fieldKeyRef.current, curr);
-      void saveNoteDirectly(sectionIdRef.current, fieldKeyRef.current, curr).then(
-        (ok) => {
-          if (ok) invalidateAllNotesQueries(queryClientRef.current);
-        },
-      );
-      lastSavedRef.current = curr;
+      initialized.current = true;
+      invalidateAllNotesQueries(queryClientRef.current);
+      return true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // (b) Blur: immediate save via keepalive fetch + update local cache
-  const flushSave = useCallback(() => {
-    if (!initialized.current) return;
-    const curr = currentValueRef.current;
-    if (curr === lastSavedRef.current) return;
-    if (pendingTimerRef.current) {
-      clearTimeout(pendingTimerRef.current);
-      pendingTimerRef.current = null;
-    }
-    setCached(sectionIdRef.current, fieldKeyRef.current, curr);
-    void saveNoteDirectly(sectionIdRef.current, fieldKeyRef.current, curr).then(
-      (ok) => {
-        if (ok) invalidateAllNotesQueries(queryClientRef.current);
-      },
-    );
-    lastSavedRef.current = curr;
-  }, []);
-
-  // An empty section id is the inert admin preview. No query initializes it.
-  return [sectionId ? value : defaultValue, setValue, flushSave] as const;
+    sending.current = send().finally(() => {
+      sending.current = null;
+    });
+    return sending.current;
+  }, [sectionId, fieldKey, cacheKey]);
+  useSectionSave(flushSave);
+  useEffect(
+    () => () => {
+      void flushSave();
+    },
+    [flushSave],
+  );
+  const change = useCallback(
+    (text: string) => {
+      currentValueRef.current = text;
+      dirty.current = true;
+      setValue(text);
+      setCached(cacheKey, fieldKey, text);
+      if (pendingTimerRef.current) clearTimeout(pendingTimerRef.current);
+      pendingTimerRef.current = setTimeout(flushSave, 1500);
+    },
+    [cacheKey, fieldKey, flushSave],
+  );
+  return [sectionId ? value : defaultValue, change, flushSave] as const;
 }

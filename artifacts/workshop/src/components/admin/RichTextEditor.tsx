@@ -1,3 +1,38 @@
+import { AnswerPicker } from "./EditorDialogs";
+import { displayLinks, type Source } from "./answer-names";
+import { Node as TipNode } from "@tiptap/react";
+import { answerPattern, escapeText } from "../../../../../lib/answer-links.mjs";
+// Atomic inline references stay intact during formatting, typing and undo.
+const AnswerNode = TipNode.create({
+  name: "answerLink",
+  inline: true,
+  group: "inline",
+  atom: true,
+  addAttributes: () => ({ code: { default: "" }, name: { default: "" } }),
+  parseHTML: () => [{ tag: "span[data-answer-link]" }],
+  renderHTML: ({ node }) => [
+    "span",
+    {
+      "data-answer-link": "",
+      code: node.attrs.code,
+      name: node.attrs.name,
+      class: "bg-secondary rounded px-1",
+    },
+    node.attrs.name,
+  ],
+});
+function serialize(html: string) {
+  return html.replace(
+    /<span data-answer-link=""[^>]*>[^<]*<\/span>/g,
+    (tag) => {
+      const el = document.createElement("template");
+      el.innerHTML = tag;
+      return escapeText(
+        el.content.firstElementChild?.getAttribute("code") ?? "",
+      );
+    },
+  );
+}
 import { useEffect } from "react";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -21,6 +56,7 @@ import {
 } from "lucide-react";
 
 interface Props {
+  library?: Source[];
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
@@ -30,6 +66,7 @@ interface Props {
 }
 
 export function RichTextEditor({
+  library,
   value,
   onChange,
   placeholder,
@@ -37,8 +74,24 @@ export function RichTextEditor({
   className,
   testId,
 }: Props) {
+  const nameFor = (code: string) => displayLinks(code, library ?? []).text;
+  const decorate = (html: string) =>
+    !library
+      ? html
+      : html
+          .split(/(<[^>]*>)/g)
+          .map((t) =>
+            t.startsWith("<")
+              ? t
+              : t.replace(answerPattern, (code) => {
+                  const name = escapeText(nameFor(code));
+                  return `<span data-answer-link="" code="${escapeText(code)}" name="${name}">${name}</span>`;
+                }),
+          )
+          .join("");
   const editor = useEditor({
     extensions: [
+      ...(library ? [AnswerNode] : []),
       StarterKit.configure({ heading: { levels: [2, 3] } }),
       Underline,
       Link.configure({
@@ -47,9 +100,9 @@ export function RichTextEditor({
         HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
       }),
     ],
-    content: value || "",
+    content: decorate(value || ""),
     onUpdate: ({ editor: ed }) => {
-      const html = ed.getHTML();
+      const html = library ? serialize(ed.getHTML()) : ed.getHTML();
       // Tiptap returns "<p></p>" for an empty doc; normalize to "".
       onChange(html === "<p></p>" ? "" : html);
     },
@@ -69,10 +122,13 @@ export function RichTextEditor({
   // opening a different cohort in the same dialog).
   useEffect(() => {
     if (!editor) return;
-    const current = editor.getHTML();
+    const current = library ? serialize(editor.getHTML()) : editor.getHTML();
     const incoming = value || "";
-    if (incoming !== current && incoming !== "" || (incoming === "" && current !== "<p></p>")) {
-      editor.commands.setContent(incoming, { emitUpdate: false });
+    if (
+      (incoming !== current && incoming !== "") ||
+      (incoming === "" && current !== "<p></p>")
+    ) {
+      editor.commands.setContent(decorate(incoming), { emitUpdate: false });
     }
   }, [value, editor]);
 
@@ -96,12 +152,7 @@ export function RichTextEditor({
       editor.chain().focus().extendMarkRange("link").unsetLink().run();
       return;
     }
-    editor
-      .chain()
-      .focus()
-      .extendMarkRange("link")
-      .setLink({ href: url })
-      .run();
+    editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
   };
 
   const isEmpty = editor.isEmpty;
@@ -174,7 +225,11 @@ export function RichTextEditor({
         >
           <Quote className="w-3.5 h-3.5" />
         </ToolbarBtn>
-        <ToolbarBtn onClick={setLink} active={editor.isActive("link")} label="Link">
+        <ToolbarBtn
+          onClick={setLink}
+          active={editor.isActive("link")}
+          label="Link"
+        >
           <Link2 className="w-3.5 h-3.5" />
         </ToolbarBtn>
         <ToolbarBtn
@@ -211,6 +266,21 @@ export function RichTextEditor({
           </div>
         )}
         <EditorContent editor={editor} />
+        {library && (
+          <AnswerPicker
+            library={library}
+            insert={(code) =>
+              editor
+                .chain()
+                .focus()
+                .insertContent({
+                  type: "answerLink",
+                  attrs: { code, name: nameFor(code) },
+                })
+                .run()
+            }
+          />
+        )}
       </div>
     </div>
   );
@@ -239,10 +309,7 @@ function ToolbarBtn({
       title={label}
       aria-label={label}
       aria-pressed={active}
-      className={cn(
-        "h-7 px-2",
-        active && "bg-accent text-accent-foreground",
-      )}
+      className={cn("h-7 px-2", active && "bg-accent text-accent-foreground")}
     >
       {children}
     </Button>

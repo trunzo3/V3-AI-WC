@@ -158,6 +158,7 @@ export function summary(b: Block) {
     b.altText ||
     ""
   )
+    .replace(/\{\{[^:{}]+:([^{}]+)\}\}/g,"[$1]")
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")

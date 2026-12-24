@@ -27,6 +27,7 @@ import {
 import { NotesField } from "./NotesField";
 import { SectionAttachedFiles } from "./SectionAttachedFiles";
 import {
+  useAnswerDisplay,
   useResolveTemplate,
   useResolveTemplateParts,
 } from "@/hooks/use-resolve-template";
@@ -68,6 +69,7 @@ function looksLikeHtml(s: string): boolean {
 }
 
 function TextBlock({ html }: { html: string }) {
+  html=useAnswerDisplay(html).rich(html);
   if (!html.trim()) return null;
   if (looksLikeHtml(html)) {
     return (
@@ -176,15 +178,16 @@ function FieldBlock({
   prefill?: string;
   multiline: boolean;
 }) {
+  const display=useAnswerDisplay([label,helpText].join("\n"));
   const resolvedPrefill = useResolveTemplate(prefill ?? "");
   return (
     <div className="mb-6">
       <NotesField
         sectionId={sectionId}
         fieldKey={fieldKey}
-        label={label}
+        linkedLabel={label.includes("{{")} label={display.question(label)}
         placeholder={placeholder}
-        helpText={helpText}
+        helpText={display.rich(helpText??"")}
         initialValue={resolvedPrefill}
         multiline={multiline}
       />
@@ -542,6 +545,9 @@ function FormBlock({
     [],
   );
 
+  const display=useAnswerDisplay(fields.flatMap(f=>[f.label,f.helpText]).join("\n"));
+  const fieldsWithLinks=new Set(fields.filter(f=>f.label?.includes("{{")).map(f=>f.fieldKey));
+  fields=fields.map(f=>({...f,label:display.question(f.label),helpText:display.rich(f.helpText??"")}));
   // Resolve linked answers separately so braces in someone's answer remain literal.
   const linked = useResolveTemplateParts((template ?? "").trim());
   const assembled = useMemo(() => {
@@ -630,7 +636,7 @@ function FormBlock({
               <NotesField
                 sectionId={sectionId}
                 fieldKey={f.fieldKey}
-                label={f.label ?? ""}
+                linkedLabel={fieldsWithLinks.has(f.fieldKey)} label={f.label ?? ""}
                 placeholder={f.placeholder}
                 helpText={f.helpText}
                 multiline={f.multiline ?? true}
@@ -651,7 +657,7 @@ function FormBlock({
             data-testid={`form-card-${sectionId}-${f.fieldKey}`}
           >
             {f.label?.trim() && (
-              <span className="inline-block bg-accent text-primary font-bold px-3 py-1 rounded text-sm uppercase tracking-wider">
+              <span className={cn("inline-block bg-accent text-primary font-bold px-3 py-1 rounded text-sm tracking-wider", fieldsWithLinks.has(f.fieldKey)?"whitespace-pre-wrap break-words":"uppercase")}>
                 {f.label}
               </span>
             )}

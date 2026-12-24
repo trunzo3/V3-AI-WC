@@ -15,13 +15,11 @@ export type Draft = Pick<
   | "showNotesField"
   | "contentBlocks"
 >;
-export function answerFields(blocks: Block[]) {
-  return blocks
-    .flatMap<
-      Pick<Block, "fieldKey" | "label">
-    >((b) => (b.type === "field" ? [b] : (b.fields ?? [])))
-    .filter((f) => f.fieldKey);
-}
+import { answerName, shortQuestion } from "./answer-names";
+import {
+  answerPattern,
+  richAnswers,
+} from "../../../../../lib/answer-links.mjs";
 export function SectionPreview({
   draft,
   library,
@@ -29,8 +27,8 @@ export function SectionPreview({
   images,
 }: {
   draft: Draft;
-  library: Pick<Section,"id"|"slug"|"title"|"contentBlocks">[];
-  images?:Record<number,string>;
+  library: Pick<Section, "id" | "slug" | "title" | "contentBlocks">[];
+  images?: Record<number, string>;
   fileIds?: number[];
 }) {
   const [client] = useState(
@@ -39,29 +37,40 @@ export function SectionPreview({
         defaultOptions: { queries: { enabled: false, retry: false } },
       }),
   );
+  const [blank, setBlank] = useState(false);
+  const lookup = (ref: string, key: string) =>
+    blank ? "" : `[${answerName(library, ref, key)}]`;
   const named = (text?: string) =>
-    text?.replace(
-      /\{\{\s*([^:{}\s]+)\s*:\s*([^{}]*?)\s*\}\}/g,
-      (_, ref, key) => {
-        const section = library.find(
-          (s) => `generic_${s.id}` === ref || s.slug === ref,
-        );
-        const field = answerFields(section?.contentBlocks ?? []).find(
-          (f) => f.fieldKey === key,
-        );
-        return `[${section?.title || ref}: ${field?.label || key}]`;
-      },
-    );
+    text?.replace(answerPattern, (_, ref, key) => {
+      const title = library.find(
+        (s) => s.slug === ref || `generic_${s.id}` === ref,
+      )?.title;
+      return (
+        lookup(ref, key) ||
+        (title
+          ? `[your answer from "${title}"]`
+          : "[your answer from an earlier section]")
+      );
+    });
+  const field = <T extends { label?: string; helpText?: string }>(f: T) => ({
+    ...f,
+    label: named(f.label) ?? "",
+    helpText: richAnswers(f.helpText ?? "", lookup),
+  });
   const blocks = draft.contentBlocks.map((b) => {
+    if (b.type === "text")
+      return { ...b, content: richAnswers(b.content ?? "", lookup) };
     if (b.type === "prompt") return { ...b, content: named(b.content) };
-    if (b.type === "field") return { ...b, prefill: named(b.prefill) };
+    if (b.type === "field")
+      return { ...field(b), prefill: blank ? "" : named(b.prefill) };
     if (b.type === "form")
       return {
         ...b,
-        template: named(b.template)?.replace(
-          /\{([^{}]+)\}/g,
-          (_, key) =>
-            `[${b.fields?.find((f) => f.fieldKey === key)?.label || key}]`,
+        fields: b.fields?.map(field),
+        template: named(b.template)?.replace(/\{([^{}]+)\}/g, (_, key) =>
+          blank
+            ? ""
+            : `[${shortQuestion(b.fields?.find((f) => f.fieldKey === key)?.label || key)}]`,
         ),
       };
     return b;
@@ -71,6 +80,21 @@ export function SectionPreview({
   );
   return (
     <QueryClientProvider client={client}>
+      {JSON.stringify(draft.contentBlocks).includes("{{") && (
+        <div className="flex gap-2 mb-4 text-xs">
+          {[false, true].map((v) => (
+            <button
+              key={String(v)}
+              type="button"
+              aria-pressed={blank === v}
+              className="border rounded px-3 py-2 aria-pressed:bg-secondary"
+              onClick={() => setBlank(v)}
+            >
+              {v ? "Blank answers" : "Filled answers"}
+            </button>
+          ))}
+        </div>
+      )}
       {missing.map((b, i) => (
         <p key={i} className="bg-amber-50 text-amber-900 p-3 mb-3 rounded">
           {b.type === "image" ? "Image" : "File"} #{b.fileId} was deleted and is
@@ -84,7 +108,8 @@ export function SectionPreview({
         {blocks.map((b, i) =>
           b.type === "guide" ? <GuideBlockSummary key={i} block={b} /> : null,
         )}
-        <SectionRenderer previewImages={images}
+        <SectionRenderer
+          previewImages={images}
           section={{
             id: "",
             title: draft.title,

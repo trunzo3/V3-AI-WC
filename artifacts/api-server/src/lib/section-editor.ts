@@ -1,3 +1,4 @@
+import {answerLinkTexts,SECTION_PLACEHOLDER_RE} from "./section-content";
 import { isDeepStrictEqual as equal } from "node:util";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
@@ -158,17 +159,7 @@ async function impact(
           refs.includes(b.source) &&
           b.recapFields.some((f) => affected.has(f.fieldKey))
         );
-      const text =
-        b.type === "prompt"
-          ? b.content
-          : b.type === "field"
-            ? b.prefill
-            : b.type === "form"
-              ? b.template
-              : "";
-      return [
-        ...(text ?? "").matchAll(/\{\{\s*([^:{}\s]+)\s*:\s*([^{}]*?)\s*\}\}/g),
-      ].some((m) => refs.includes(m[1]) && affected.has(m[2]));
+      return answerLinkTexts(b).some(text=>[...text.matchAll(SECTION_PLACEHOLDER_RE)].some(m=>refs.includes(m[1])&&affected.has(m[2])));
     };
     const others = await tx
       .select({
@@ -179,7 +170,7 @@ async function impact(
       .from(sections)
       .orderBy(sections.id);
     for (const row of others)
-      if (row.id !== current.id && row.blocks.some(links))
+      if ((row.id === current.id ? blocks : row.blocks).some(links))
         warnings.push(
           `“${row.title}” links to a question you changed or removed.`,
         );

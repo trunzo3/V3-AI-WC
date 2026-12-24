@@ -13,27 +13,31 @@ function remapPlaceholders(text: string, idMap: Map<string, string>): string {
   });
 }
 
-// Rewrite the cross-section references in one content block (prompt
-// content, field prefill, recap source). Returns the same object when
-// nothing changed so callers can skip the write.
+// One traversal for copying, validation and dependency warnings.
+export function mapAnswerLinks(block:GenericContentBlock, map:(text:string)=>string):GenericContentBlock {
+  function question<T extends {label:string;helpText?:string}>(field:T):T {
+    return {...field,label:map(field.label),...(field.helpText?{helpText:map(field.helpText)}:{})};
+  }
+  switch(block.type){
+    case 'prompt': case 'text':return {...block,content:map(block.content)};
+    case 'field':return {...question(block),...(block.prefill?{prefill:map(block.prefill)}:{})};
+    case 'form':return {...block,fields:block.fields.map(question),...(block.template?{template:map(block.template)}:{})};
+    default:return block;
+  }
+}
+export function answerLinkTexts(block:GenericContentBlock){
+  const texts:string[]=[];
+  mapAnswerLinks(block,text=>{texts.push(text);return text});
+  return texts;
+}
 export function remapBlockSectionLinks(block: GenericContentBlock, idMap: Map<string, string>): GenericContentBlock {
-  if (block.type === "prompt" && typeof block.content === "string") {
-    const content = remapPlaceholders(block.content, idMap);
-    return content === block.content ? block : { ...block, content };
-  }
-  if(block.type==='form' && block.template){
-    const template=remapPlaceholders(block.template,idMap);
-    return template===block.template?block:{...block,template};
-  }
-  if (block.type === "field" && typeof block.prefill === "string") {
-    const prefill = remapPlaceholders(block.prefill, idMap);
-    return prefill === block.prefill ? block : { ...block, prefill };
-  }
   if (block.type === "recap") {
     const source = idMap.get(block.source);
     return source ? { ...block, source } : block;
   }
-  return block;
+  let changed=false;
+  const result=mapAnswerLinks(block,text=>{const out=remapPlaceholders(text,idMap);if(out!==text)changed=true;return out});
+  return changed?result:block;
 }
 
 const blockItemSchema = z.object({

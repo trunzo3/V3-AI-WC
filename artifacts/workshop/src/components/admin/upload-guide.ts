@@ -62,6 +62,30 @@ const example = {
       order: 2,
       blocks: [
         {
+          type: "text",
+          content: "<p>Choose one action.</p><p>Your goal: {{plan:goal}}</p>",
+        },
+        {
+          type: "field",
+          fieldKey: "step",
+          label: "What comes first for {{plan:goal}}?",
+          multiline: true,
+          helpText: "<p>Keep it small.</p><p>Start from {{plan:goal}}.</p>",
+        },
+        {
+          type: "form",
+          buttonLabel: "Copy",
+          copyStyle: "labeled",
+          fields: [
+            {
+              fieldKey: "when",
+              label: "When will you do {{action:step}}?",
+              helpText: "<p>Remember {{plan:goal}}.</p>",
+              multiline: false,
+            },
+          ],
+        },
+        {
           type: "prompt",
           content: "Suggest three steps toward this goal: {{plan:goal}}",
           buttonLabel: "Copy plan",
@@ -86,7 +110,9 @@ Top level: {"sections":[...]} with 1–100 sections. Each needs a unique key (lo
 - group: cohort group name, default "Uploaded sections". Topic and group names are 1–80 characters. Existing names are matched ignoring case; new groups start locked. order: positive integer, defaults to position in file. Sections append after existing rows in ascending order; ties follow file order. Library only ignores placement. Uploads never replace sections.
 
 ANSWERS
-Use a unique fieldKey per section across fields and forms. Prefer lowercase hyphenated keys; “notes” is reserved. Use {{section-key:field-key}} in a prompt, prefill or form template. Links can point forward. For an existing library section use its actual ID, for example {{generic_123:goal}}, or seeded slug. Use the exact saved field key, not the question label. Do not invent IDs. Ensure the linked section is available to your cohort. Poll answers are not fields.
+Use a unique fieldKey per section across fields and forms. Prefer lowercase hyphenated keys; “notes” is reserved. Use {{section-key:field-key}} in prompt content, field prefill, form templates, paragraph content, and the label (question) or helpText of a field or form question. Links can point to the same section or another section, including a later one. For an existing library section use its actual ID, for example {{generic_123:goal}}, or seeded slug. Use the exact saved field key, not the question label. Do not invent IDs. Ensure the linked section is available to your cohort. Poll answers are not fields. A missing section or field is an error.
+
+In paragraphs, questions and help text, links display the participant’s answer as plain text with line breaks. They never fill in or change another answer. If the answer is blank, only the paragraph or bullet containing the link is hidden. In a question the link instead shows [your answer from "Section title"]. Keep each link together, outside HTML tags and attributes.
 
 BLOCKS
 Use strings unless otherwise noted. Rich text accepts simple HTML such as p, strong, em, ul, li, a and br. Prompt text is literal. Use only the listed settings.

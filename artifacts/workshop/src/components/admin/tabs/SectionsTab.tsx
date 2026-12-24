@@ -1,3 +1,4 @@
+import {duplicateLinks} from "../answer-names";
 import { SectionUpload } from "../SectionUpload";
 import {Fragment,useRef} from 'react';
 import {AnswerText,VersionDialog,AnswerWarning} from '../EditorDialogs';
@@ -580,6 +581,7 @@ export function SectionsTab({ cohortId }: Props) {
     badgeLabel: "",
   });
 
+  const linkSources=[{id:editingGeneric?.id??-1,slug:editingGeneric?.slug??'@self',title:`This section — ${genForm.title||'Untitled'}`,contentBlocks:genForm.contentBlocks},...library.filter(s=>s.id!==editingGeneric?.id)];
   const updateBlock = (idx: number, patch: Partial<GenericContentBlock>) => {
     setGenForm((f) => {
       const next = f.contentBlocks.slice();
@@ -850,7 +852,7 @@ export function SectionsTab({ cohortId }: Props) {
         {
           data: {
             title: `${g.title} (copy)`,
-            contentBlocks: (g.contentBlocks ?? []) as GenericContentBlock[],
+            contentBlocks: duplicateLinks(g.contentBlocks ?? [],r.sectionId,g.slug),
             goalText: g.goalText ?? null,
             sectionType: g.sectionType,
             showNotesField: g.showNotesField,
@@ -1322,7 +1324,7 @@ export function SectionsTab({ cohortId }: Props) {
                           {!closed&&<>
                           {block.type === "guide" && <GuideBlockSummary block={block} />}
                           {block.type === "text" && (
-                            <RichTextEditor
+                            <RichTextEditor library={linkSources}
                               value={block.content ?? ""}
                               onChange={(html) =>
                                 updateBlock(idx, { content: html })
@@ -1358,7 +1360,7 @@ export function SectionsTab({ cohortId }: Props) {
                                   />
                                 </div>
                               </div>
-                              <AnswerText library={library} insert={value=>updateBlock(idx,{content:value})}
+                              <AnswerText library={linkSources} insert={value=>updateBlock(idx,{content:value})}
                                 rows={4}
                                 value={block.content ?? ""}
                                 onChange={(e) =>
@@ -1590,7 +1592,7 @@ export function SectionsTab({ cohortId }: Props) {
                                 </div>
                                 <div>
                                   <Label className="text-xs">Label</Label>
-                                  <Input
+                                  <AnswerText rows={1} library={linkSources} insert={value=>updateBlock(idx,{label:value})}
                                     value={block.label ?? ""}
                                     onChange={(e) =>
                                       updateBlock(idx, { label: e.target.value })
@@ -1621,7 +1623,7 @@ export function SectionsTab({ cohortId }: Props) {
                               </div>
                               <div>
                                 <Label className="text-xs">Help text (optional)</Label>
-                                <RichTextEditor
+                                <RichTextEditor library={linkSources}
                                   value={block.helpText ?? ""}
                                   onChange={(html) =>
                                     updateBlock(idx, { helpText: html })
@@ -1635,7 +1637,7 @@ export function SectionsTab({ cohortId }: Props) {
                                 <Label className="text-xs">
                                   Starting text (optional)
                                 </Label>
-                                <AnswerText library={library} insert={value=>updateBlock(idx,{prefill:value})}
+                                <AnswerText library={linkSources} insert={value=>updateBlock(idx,{prefill:value})}
                                   value={block.prefill ?? ""}
                                   onChange={(e) =>
                                     updateBlock(idx, { prefill: e.target.value })
@@ -1694,7 +1696,7 @@ export function SectionsTab({ cohortId }: Props) {
                                 <Label className="text-xs">
                                   Assembly template (optional)
                                 </Label>
-                                <AnswerText library={library} localFields={block.fields} insert={value=>updateBlock(idx,{template:value})}
+                                <AnswerText library={linkSources} localFields={block.fields} insert={value=>updateBlock(idx,{template:value})}
                                   value={block.template ?? ""}
                                   onChange={(e) =>
                                     updateBlock(idx, { template: e.target.value })
@@ -1886,7 +1888,7 @@ export function SectionsTab({ cohortId }: Props) {
                                         </div>
                                         <div>
                                           <Label className="text-xs">Label</Label>
-                                          <Input
+                                          <AnswerText rows={1} library={linkSources} insert={value=>updateFormField(idx,fIdx,{label:value})}
                                             value={field.label ?? ""}
                                             onChange={(e) =>
                                               updateFormField(idx, fIdx, {
@@ -1958,7 +1960,7 @@ export function SectionsTab({ cohortId }: Props) {
                                         <Label className="text-xs">
                                           Help text (optional)
                                         </Label>
-                                        <RichTextEditor
+                                        <RichTextEditor library={linkSources}
                                           value={field.helpText ?? ""}
                                           onChange={(html) =>
                                             updateFormField(idx, fIdx, {
@@ -2189,7 +2191,7 @@ export function SectionsTab({ cohortId }: Props) {
                 </div>
                 <aside className={`${previewOnly?'':'hidden lg:block'} lg:w-[46%] w-full border-l overflow-auto bg-background px-6 py-5`}>
                   <h3 className="text-xs uppercase tracking-widest font-bold text-muted-foreground mb-5">Preview</h3>
-                  <SectionPreview draft={genForm} library={library.map(s=>s.id===editingGeneric?.id?{...s,...genForm}:s)}/>
+                  <SectionPreview draft={genForm} library={linkSources}/>
                 </aside></div>
                 {insertAt!==undefined&&<BlockPicker choose={addBlock} close={()=>setInsertAt(undefined)}/>}
                 {historyOpen&&editor.data&&<VersionDialog busy={updateGenMut.isPending} versions={editor.data.versions} fileIds={editor.data.fileIds} library={library} close={()=>setHistoryOpen(false)} restore={id=>submitGeneric(id)}/>}

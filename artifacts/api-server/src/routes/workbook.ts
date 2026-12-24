@@ -1,3 +1,4 @@
+import {richAnswers} from "../../../../lib/answer-links.mjs";
 import { getCohortGroups, groupIdForRow, groupOrderIndex, type GroupView } from "../lib/cohort-groups";
 import { Router, type IRouter } from "express";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
@@ -505,15 +506,16 @@ function renderSavedEntry(value: string | undefined): string {
 // blocks and each form field. Help text is sanitized HTML from the editor.
 function renderInputField(f: {
   label?: unknown;
+  linked?:unknown;
   heading?: unknown;
   helpText?: unknown;
   value: string | undefined;
 }): string {
-  const label = str(f.label).trim();
+  const label = str(f.label);
   const heading = str(f.heading).trim();
   const help = str(f.helpText).trim();
   return `
-    ${label ? `<span class="entry-pill">${escapeHtml(label)}</span>` : ""}
+    ${label ? `<span class="entry-pill"${f.linked?' style="white-space:pre-wrap;text-transform:none;overflow-wrap:anywhere"':''}>${escapeHtml(f.linked?label:label.trim())}</span>` : ""}
     ${heading ? `<div class="entry-heading">${escapeHtml(heading)}</div>` : ""}
     ${help ? `<div class="entry-help">${help}</div>` : ""}
     ${renderSavedEntry(f.value)}`;
@@ -610,7 +612,7 @@ function renderGenericBlocks(
         case "field": {
           const fieldKey = str(b.fieldKey);
           return `<div class="entry-block">${renderInputField({
-            label: b.label,
+            label: b.label,linked:b.linked,
             heading: b.heading,
             helpText: b.helpText,
             value: fieldKey ? valueFor(fieldKey) : undefined,
@@ -623,7 +625,7 @@ function renderGenericBlocks(
             .map((f) => {
               const fieldKey = str(f.fieldKey);
               return `<div class="${cardLayout ? "entry-card" : "entry-block"}">${renderInputField({
-                label: f.label,
+                label: f.label,linked:f.linked,
                 heading: f.heading,
                 helpText: f.helpText,
                 value: fieldKey ? valueFor(fieldKey) : undefined,
@@ -1455,23 +1457,25 @@ router.get("/workbook/download", requireParticipant, async (req, res) => {
       const blocks = Array.isArray(g.contentBlocks)
         ? (g.contentBlocks as GenericContentBlock[])
         : [];
+      const lookup=(ref:string,key:string)=>notesBySection.get(sectionIdBySlug.get(ref)??ref)?.find(n=>n.fieldKey===key)?.content;
+      const resolveQuestion=<T extends {label:string;helpText?:string}>(f:T)=>({...f,
+        linked:f.label.includes("{{"),label:f.label.replace(TEMPLATE_PLACEHOLDER_RE,(_,ref,key)=>{
+          const value=lookup(ref,key);
+          if(value?.trim())return value;
+          const id=sectionIdBySlug.get(ref)??ref;
+          const title=cohortSections.find(r=>r.sectionId===id)?.displayName || genericById.get(parseGenericSectionId(id)??-1)?.title || getHardcodedSection(id)?.title;
+          return title?`[your answer from "${title}"]`:"[your answer from an earlier section]";
+        }),
+        helpText:f.helpText?richAnswers(f.helpText,lookup):f.helpText,
+      });
       generic = {
-        // Prompt blocks may contain {{sectionId:fieldKey}} placeholders;
-        // resolve them to this participant's saved answers (empty string if
-        // unsaved) so raw {{...}} never reaches the PDF — mirrors the
-        // client-side resolution in the participant app.
-        contentBlocks: blocks.map((b) =>
-          b.type === "prompt" && typeof b.content === "string"
-            ? {
-                ...b,
-                content: resolvePlaceholders(
-                  b.content,
-                  notesBySection,
-                  sectionIdBySlug,
-                ),
-              }
-            : b,
-        ),
+        contentBlocks: blocks.map((b) => {
+          if(b.type==='prompt')return {...b,content:resolvePlaceholders(b.content,notesBySection,sectionIdBySlug)};
+          if(b.type==='text')return {...b,content:richAnswers(b.content,lookup)};
+          if(b.type==='field')return resolveQuestion(b);
+          if(b.type==='form')return {...b,fields:b.fields.map(resolveQuestion)};
+          return b;
+        }),
         goalText: g.goalText,
       };
     } else {

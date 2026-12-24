@@ -349,6 +349,10 @@ export function CohortsTab({ selectedCohortId, onSelectCohort }: Props) {
                 <Switch checked={form.showContactCards} onCheckedChange={(v) => setForm({ ...form, showContactCards: v })} data-testid="switch-show-contact-cards" />
                 Show contact cards
               </label>
+              <label className="flex items-start gap-2 text-sm">
+                <Switch checked={form.branding.showBackNext === true} onCheckedChange={showBackNext => setForm({...form,branding:{...form.branding,showBackNext}})} data-testid="switch-back-next" />
+                <span>Show Back and Next buttons<span className="block text-xs text-muted-foreground">For self-paced workshops. Leave off when you teach live.</span></span>
+              </label>
               <CohortBrandingEditor part="cards" value={form.branding} onChange={(branding) => setForm({ ...form, branding })} />
               <h3 className="font-semibold border-t pt-4">Branding</h3>
               <CohortBrandingEditor part="logos" value={form.branding} onChange={(branding) => setForm({ ...form, branding })} />

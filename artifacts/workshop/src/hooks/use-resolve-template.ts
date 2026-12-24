@@ -1,3 +1,8 @@
+import {
+  useListSections,
+  getListSectionsQueryKey,
+} from "@workspace/api-client-react";
+import { answerPattern, richAnswers } from "../../../../lib/answer-links.mjs";
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { getNotes, getGetNotesQueryKey } from "@workspace/api-client-react";
@@ -28,7 +33,7 @@ export type TemplatePart =
  * GET /notes/:sectionId read (and react-query cache) that fields already use
  * for their own section.
  */
-export function useResolveTemplateParts(text: string): TemplatePart[] {
+function useLookup(text: string) {
   const live = useLiveValues();
   const sectionIds = useMemo(() => extractSectionIds(text), [text]);
 
@@ -39,8 +44,6 @@ export function useResolveTemplateParts(text: string): TemplatePart[] {
       staleTime: 0,
     })),
   });
-
-  if (sectionIds.length === 0) return text ? [{ kind: "text", text }] : [];
 
   // The substitution is cheap; recompute on every render rather than
   // memoizing over a variable-length dependency list.
@@ -53,24 +56,60 @@ export function useResolveTemplateParts(text: string): TemplatePart[] {
     );
   });
 
-  const parts: TemplatePart[] = [];
-  let last = 0;
-  for (const m of text.matchAll(PLACEHOLDER_RE)) {
-    const start = m.index ?? 0;
-    if (start > last) parts.push({ kind: "text", text: text.slice(last, start) });
-    last = start + m[0].length;
-    const sectionId = m[1];
-    const fieldKey = m[2];
+  return (sectionId: string, fieldKey: string) => {
     // Prefer the participant's currently-typed value for a field in the
     // active section so the preview updates on every keystroke; fall back to
     // the saved answer (this section, or another referenced section).
-    const liveVal = live && (live.sectionId === sectionId || live.slug === sectionId) ? live.values[fieldKey] : undefined;
+    const liveVal =
+      live && (live.sectionId === sectionId || live.slug === sectionId)
+        ? live.values[fieldKey]
+        : undefined;
     const value =
       liveVal !== undefined
         ? liveVal
         : (valueBySection.get(sectionId)?.get(fieldKey) ?? "");
+    return value;
+  };
+}
+
+/** Resolve display-only links in a block together, without writing to any input. */
+export function useAnswerDisplay(text: string) {
+  const lookup = useLookup(text);
+  const { data } = useListSections({
+    query: { queryKey: getListSectionsQueryKey(), enabled: false },
+  });
+  const question = (label: string) =>
+    label.replace(answerPattern, (_, ref, key) => {
+      const answer = lookup(ref, key);
+      if (answer.trim()) return answer;
+      const title = data?.sections.find(
+        (s) => s.id === ref || s.generic?.slug === ref,
+      )?.title;
+      return title
+        ? `[your answer from "${title}"]`
+        : "[your answer from an earlier section]";
+    });
+  return { question, rich: (html: string) => richAnswers(html, lookup) };
+}
+export function useResolveTemplateParts(text: string): TemplatePart[] {
+  const lookup = useLookup(text);
+  const parts: TemplatePart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(PLACEHOLDER_RE)) {
+    const start = m.index ?? 0;
+    if (start > last)
+      parts.push({ kind: "text", text: text.slice(last, start) });
+    last = start + m[0].length;
+    const sectionId = m[1];
+    const fieldKey = m[2];
+    const value = lookup(sectionId, fieldKey);
     if (value.trim() === "") {
-      parts.push({ kind: "empty", sectionRef: sectionId, fieldKey, raw: value });
+      parts.push({
+        kind: "empty",
+        sectionRef: sectionId,
+        fieldKey,
+        raw: value,
+      });
     } else {
       parts.push({ kind: "answer", text: value });
     }

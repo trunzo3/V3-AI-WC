@@ -1490,7 +1490,9 @@ router.post("/admin/generic-sections", requireAdmin, async (req, res) => {
     res.status(400).json({ error: fieldKeyError });
     return;
   }
-  const [created] = await db
+  const topicId=parsed.data.topicId ?? (await defaultTopicId());
+  const created=await db.transaction(async tx=>{
+  const [created] = await tx
     .insert(genericSectionsTable)
     .values({
       title: parsed.data.title,
@@ -1501,10 +1503,16 @@ router.post("/admin/generic-sections", requireAdmin, async (req, res) => {
       includeInWorkbook: parsed.data.includeInWorkbook,
       badgeLabel: parsed.data.badgeLabel ?? null,
       defaultLevel: parsed.data.defaultLevel ?? 3,
-      topicId: parsed.data.topicId ?? (await defaultTopicId()),
+      topicId,
       archived: parsed.data.archived ?? false,
     })
     .returning();
+    const map=new Map([["@self",`generic_${created.id}`]]);
+    const contentBlocks=created.contentBlocks.map(b=>remapBlockSectionLinks(b,map));
+    if(contentBlocks.every((b,i)=>b===created.contentBlocks[i]))return created;
+    const [resolved]=await tx.update(genericSectionsTable).set({contentBlocks}).where(eq(genericSectionsTable.id,created.id)).returning();
+    return resolved;
+  });
   res.status(201).json({ section: created });
 });
 

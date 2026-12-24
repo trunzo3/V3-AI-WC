@@ -12,6 +12,7 @@ interface NotesFieldProps {
   sectionId: string;
   fieldKey: string;
   label: string;
+  linkedLabel?:boolean;
   placeholder?: string;
   /** Optional admin-authored rich HTML (sanitized server-side) rendered between the label and the input. */
   helpText?: string;
@@ -25,7 +26,7 @@ interface NotesFieldProps {
   readOnly?: boolean;
 }
 
-export function NotesField({ sectionId, fieldKey, label, placeholder, helpText, initialValue = "", className = "", minHeight = "min-h-[100px]", multiline = true, onValueChange, readOnly = false }: NotesFieldProps) {
+export function NotesField({ linkedLabel,sectionId, fieldKey, label, placeholder, helpText, initialValue = "", className = "", minHeight = "min-h-[100px]", multiline = true, onValueChange, readOnly = false }: NotesFieldProps) {
   const [value, setValue, flushSave] = useAutoSave(sectionId, fieldKey, initialValue);
   const reportValue = useLiveValues()?.reportValue;
 
@@ -81,7 +82,7 @@ export function NotesField({ sectionId, fieldKey, label, placeholder, helpText, 
   return (
     <div className={`space-y-2 ${className}`}>
       {label && (
-        <Label htmlFor={fieldKey} className="text-sm font-semibold text-primary uppercase tracking-wider">{label}</Label>
+        <Label htmlFor={fieldKey} className={`text-sm font-semibold text-primary tracking-wider ${linkedLabel?"whitespace-pre-wrap break-words":"uppercase"}`}>{label}</Label>
       )}
       {helpText && helpText.trim() && (
         <div

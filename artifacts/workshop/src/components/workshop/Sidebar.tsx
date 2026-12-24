@@ -6,7 +6,9 @@ import { useParticipantLogout, useListLlmTools, useGetCurrentParticipant } from 
 import { clearSession } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 
-interface SidebarProps {
+export interface SidebarProps {
+  mobile?:boolean;
+  revealId?:string;
   sections: Section[];
   activeSectionId: string | null;
   onSelectSection: (id: string) => void;
@@ -14,6 +16,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({
+  mobile,revealId,
   sections,
   activeSectionId,
   onSelectSection,
@@ -53,6 +56,9 @@ export function Sidebar({
     }
     setExpanded(initial);
   }, [sections, cohortGroups]);
+
+  const revealGroup=sections.find(s=>s.id===revealId)?.groupId;
+  useEffect(()=>{if(revealGroup!=null && expandedInitialized.current)setExpanded(prev=>({...prev,[revealGroup]:true}))},[revealGroup,revealId,cohortGroups.length]);
 
   const toggleGroup = (groupId: number) =>
     setExpanded((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
@@ -115,7 +121,7 @@ export function Sidebar({
   };
 
   return (
-    <div className="w-72 border-r bg-card h-full overflow-y-auto hidden md:flex flex-col flex-shrink-0">
+    <div className={mobile ? "flex flex-col bg-card" : "w-72 border-r bg-card h-full overflow-y-auto hidden md:flex flex-col flex-shrink-0"}>
       <div className="flex-1">
         <div className="px-2 pt-3 pb-2">
           <button
