@@ -71,6 +71,7 @@ export interface GuidePrompt {
 }
 
 export interface GuideField {
+  draftOn?: string;
   key: string;
   label: string;
   hint?: string;

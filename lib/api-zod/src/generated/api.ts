@@ -15,6 +15,30 @@ All participant endpoints require an authenticated session cookie
  */
 import * as zod from "zod";
 
+/**
+ * @summary Apply or restore a reviewed guide revision in one transaction
+ */
+
+export const applyGuideRevisionBodyChangesItemBlockJsonMax = 200000;
+
+export const applyGuideRevisionBodyChangesMin = 5;
+export const applyGuideRevisionBodyChangesMax = 5;
+
+export const ApplyGuideRevisionBody = zod.object({
+  cohortId: zod.number().min(1),
+  changes: zod
+    .array(
+      zod.object({
+        id: zod.number().min(1),
+        blockJson: zod
+          .string()
+          .max(applyGuideRevisionBodyChangesItemBlockJsonMax),
+      }),
+    )
+    .min(applyGuideRevisionBodyChangesMin)
+    .max(applyGuideRevisionBodyChangesMax),
+});
+
 export const DownloadAdminDataResponse = zod.record(
   zod.string(),
   zod.unknown(),

@@ -58,7 +58,10 @@ export function GuideProvider({
         ),
       ),
     );
-    const { drafts } = guide.options;
+    const drafts = { ...guide.options.drafts };
+    for (const [key, { field }] of fields) {
+      if (field.draftOn) drafts[key] = field.draftOn;
+    }
     const read = (key: string) => {
       const found = fields.get(key);
       return found ? store.get(found.sectionId, key) : "";

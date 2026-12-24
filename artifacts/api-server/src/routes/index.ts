@@ -12,6 +12,7 @@ import safariTabsRouter from "./safari-tabs";
 import filesRouter from "./files";
 import workbookRouter from "./workbook";
 import exportRouter from "./export";
+import guideRevisionRouter from "./guide-revision";
 import adminRouter from "./admin";
 import responsesRouter from "./responses";
 import pollResponsesRouter from "./poll-responses";
@@ -33,6 +34,7 @@ router.use(safariTabsRouter);
 router.use(filesRouter);
 router.use(workbookRouter);
 router.use(exportRouter);
+router.use(guideRevisionRouter);
 router.use(adminRouter);
 
 export default router;

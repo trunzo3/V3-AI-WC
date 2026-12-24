@@ -57,6 +57,20 @@ tags:
     description: Admin participant management
 
 paths:
+  /admin/guide-revision:
+    post:
+      operationId: applyGuideRevision
+      summary: Apply or restore a reviewed guide revision in one transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GuideRevision" }
+      responses:
+        "204": { description: Revision applied }
+        "400": { description: Invalid revision }
+        "401": { description: Admin required }
+        "409": { description: Guide no longer matches the reviewed version }
   /admin/export:
     get:
       operationId: downloadAdminData
@@ -1525,6 +1539,21 @@ components:
           schema: { $ref: "#/components/schemas/ErrorResponse" }
 
   schemas:
+    GuideRevision:
+      type: object
+      required: [cohortId, changes]
+      properties:
+        cohortId: { type: integer, minimum: 1 }
+        changes:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            type: object
+            required: [id, blockJson]
+            properties:
+              id: { type: integer, minimum: 1 }
+              blockJson: { type: string, maxLength: 200000 }
     ExportFile:
       type: object
       required: [id, sectionId, filename, parts, sizeBytes]

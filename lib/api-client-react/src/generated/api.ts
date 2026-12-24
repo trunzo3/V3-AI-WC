@@ -101,6 +101,7 @@ import type {
   FormResponseSubmitResponse,
   GetPollResultsParams,
   GetSectionEditor200,
+  GuideRevision,
   HealthStatus,
   LlmToolsResponse,
   LoginRequest,
@@ -134,6 +135,92 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary Apply or restore a reviewed guide revision in one transaction
+ */
+export const getApplyGuideRevisionUrl = () => {
+  return `/api/admin/guide-revision`;
+};
+
+export const applyGuideRevision = async (
+  guideRevision: GuideRevision,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getApplyGuideRevisionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(guideRevision),
+  });
+};
+
+export const getApplyGuideRevisionMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof applyGuideRevision>>,
+    TError,
+    { data: BodyType<GuideRevision> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof applyGuideRevision>>,
+  TError,
+  { data: BodyType<GuideRevision> },
+  TContext
+> => {
+  const mutationKey = ["applyGuideRevision"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof applyGuideRevision>>,
+    { data: BodyType<GuideRevision> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return applyGuideRevision(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ApplyGuideRevisionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof applyGuideRevision>>
+>;
+export type ApplyGuideRevisionMutationBody = BodyType<GuideRevision>;
+export type ApplyGuideRevisionMutationError = ErrorType<void>;
+
+/**
+ * @summary Apply or restore a reviewed guide revision in one transaction
+ */
+export const useApplyGuideRevision = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof applyGuideRevision>>,
+    TError,
+    { data: BodyType<GuideRevision> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof applyGuideRevision>>,
+  TError,
+  { data: BodyType<GuideRevision> },
+  TContext
+> => {
+  return useMutation(getApplyGuideRevisionMutationOptions(options));
+};
 
 export const getDownloadAdminDataUrl = () => {
   return `/api/admin/export`;

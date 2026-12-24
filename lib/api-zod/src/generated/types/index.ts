@@ -150,6 +150,8 @@ export * from "./getPollResultsParams";
 export * from "./getSectionEditor200";
 export * from "./guidePlacement";
 export * from "./guidePlacementSpot";
+export * from "./guideRevision";
+export * from "./guideRevisionChangesItem";
 export * from "./healthStatus";
 export * from "./llmTool";
 export * from "./llmToolsResponse";

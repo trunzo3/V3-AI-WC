@@ -13,6 +13,23 @@ All participant endpoints require an authenticated session cookie
 
  * OpenAPI spec version: 0.1.0
  */
+export type GuideRevisionChangesItem = {
+  /** @minimum 1 */
+  id: number;
+  /** @maxLength 200000 */
+  blockJson: string;
+};
+
+export interface GuideRevision {
+  /** @minimum 1 */
+  cohortId: number;
+  /**
+   * @minItems 5
+   * @maxItems 5
+   */
+  changes: GuideRevisionChangesItem[];
+}
+
 export interface ExportFile {
   id: number;
   sectionId: string;
