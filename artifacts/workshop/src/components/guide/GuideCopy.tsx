@@ -1,3 +1,4 @@
+import {copyFailure} from "@/lib/copy-text";
 import { useEffect, useRef, useState } from "react";
 import type { GuidePrompt } from "@/lib/guide";
 import { promptForCopy } from "@/lib/guide-format";
@@ -23,7 +24,7 @@ export function CopyAction({
   /** Runs before the text is selected, for example to show it. */
   onRefused?: () => void;
 }) {
-  const [result, setResult] = useState<{ text: string; message: "Copied" | "Select and copy" } | null>(null);
+  const [result, setResult] = useState<{ text: string; message: string } | null>(null);
   // The message belongs to the text that was copied, and "Copied" only to the
   // last few seconds.
   useEffect(() => setResult(null), [text]);
@@ -38,8 +39,8 @@ export function CopyAction({
       setResult({ text, message: "Copied" });
     } catch {
       onRefused?.();
-      if (target.current) window.getSelection()?.selectAllChildren(target.current);
-      setResult({ text, message: "Select and copy" });
+      requestAnimationFrame(()=>{if (target.current) window.getSelection()?.selectAllChildren(target.current)});
+      setResult({ text, message: copyFailure() });
     }
   };
   return (

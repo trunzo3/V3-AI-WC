@@ -90,6 +90,7 @@ export const contentBlockSchema = z
     }),
     z.object({
       type: z.literal("form"),
+      preview:z.boolean().optional(),
       fields: z
         .array(
           z.object({

@@ -933,6 +933,31 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /admin/section-uploads/download/{cohortId}:
+    get:
+      operationId: sectionPackage
+      parameters:
+        - {name: cohortId, in: path, required: true, schema: {type: integer, minimum: 1}}
+      responses:
+        '200':
+          description: Section manifest and file part references
+          content:
+            application/json:
+              schema: {type: object, additionalProperties: true}
+  /admin/library-removal:
+    post:
+      operationId: reviewLibraryRemoval
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LibraryRemoval'}
+      responses:
+        '200':
+          description: Affected sections and usage
+          content:
+            application/json:
+              schema: {type: object, additionalProperties: true}
   /admin/generic-sections:
     get:
       operationId: adminListGenericSections
@@ -1756,6 +1781,7 @@ components:
         hasNotes:
           type: boolean
           description: True when the current participant has saved at least one non-empty note for this section.
+        questionLabels: { type: object, additionalProperties: { type: string } }
         isGeneric: { type: boolean }
         generic:
           nullable: true
@@ -2829,10 +2855,19 @@ components:
             - $ref: "#/components/schemas/AdminContentVariant"
             - type: "null"
 
+    LibraryRemoval:
+      type: object
+      required: [ids]
+      properties:
+        ids: {type: array, minItems: 1, items: {type: integer, minimum: 1}}
+        confirmation: {type: string}
+        token: {type: string}
     AdminGenericSection:
       type: object
       required: [id, title, contentBlocks, sectionType, defaultLevel, archived]
       properties:
+        comparison: {type: string}
+        copyOf: { type: [integer, "null"] }
         id: { type: integer }
         title: { type: string }
         slug:
@@ -2921,6 +2956,7 @@ components:
       type: object
       required: [title]
       properties:
+        copyOf: { type: [integer, "null"] }
         reviewChanges: {type: boolean}
         originalPositions: {type: array, items: {type: integer}}
         confirmedWarnings: {type: array, items: {type: string}}

@@ -274,6 +274,7 @@ export const ListSectionsResponse = zod.object({
         .describe(
           "True when the current participant has saved at least one non-empty note for this section.",
         ),
+      questionLabels: zod.record(zod.string(), zod.string()).optional(),
       isGeneric: zod.boolean(),
       generic: zod
         .object({
@@ -1666,6 +1667,23 @@ export const AdminDeleteTopicResponse = zod.object({
   success: zod.boolean(),
 });
 
+export const SectionPackageParams = zod.object({
+  cohortId: zod.coerce.number().min(1),
+});
+
+export const SectionPackageResponse = zod.record(zod.string(), zod.unknown());
+
+export const ReviewLibraryRemovalBody = zod.object({
+  ids: zod.array(zod.number().min(1)).min(1),
+  confirmation: zod.string().optional(),
+  token: zod.string().optional(),
+});
+
+export const ReviewLibraryRemovalResponse = zod.record(
+  zod.string(),
+  zod.unknown(),
+);
+
 /**
  * @summary List all generic (admin-authored) section bodies
  */
@@ -1677,6 +1695,8 @@ export const AdminListGenericSectionsResponse = zod.object({
   uploadedIds: zod.array(zod.number()).optional(),
   sections: zod.array(
     zod.object({
+      comparison: zod.string().optional(),
+      copyOf: zod.number().nullish(),
       id: zod.number(),
       title: zod.string(),
       slug: zod.string().nullish(),
@@ -2003,6 +2023,7 @@ export const adminCreateGenericSectionBodyContentBlocksItemQuestionsItemDetailsM
 export const adminCreateGenericSectionBodyContentBlocksItemQuestionsItemChoicesMin = 2;
 
 export const AdminCreateGenericSectionBody = zod.object({
+  copyOf: zod.number().nullish(),
   reviewChanges: zod.boolean().optional(),
   originalPositions: zod.array(zod.number()).optional(),
   confirmedWarnings: zod.array(zod.string()).optional(),
@@ -2379,6 +2400,8 @@ export const GetSectionEditorResponse = zod.object({
       id: zod.number(),
       savedAt: zod.string(),
       snapshot: zod.object({
+        comparison: zod.string().optional(),
+        copyOf: zod.number().nullish(),
         id: zod.number(),
         title: zod.string(),
         slug: zod.string().nullish(),
@@ -2713,6 +2736,7 @@ export const adminUpdateGenericSectionBodyContentBlocksItemQuestionsItemDetailsM
 export const adminUpdateGenericSectionBodyContentBlocksItemQuestionsItemChoicesMin = 2;
 
 export const AdminUpdateGenericSectionBody = zod.object({
+  copyOf: zod.number().nullish(),
   reviewChanges: zod.boolean().optional(),
   originalPositions: zod.array(zod.number()).optional(),
   confirmedWarnings: zod.array(zod.string()).optional(),
@@ -3050,6 +3074,8 @@ export const adminUpdateGenericSectionResponseSectionContentBlocksItemQuestionsI
 
 export const AdminUpdateGenericSectionResponse = zod.object({
   section: zod.object({
+    comparison: zod.string().optional(),
+    copyOf: zod.number().nullish(),
     id: zod.number(),
     title: zod.string(),
     slug: zod.string().nullish(),

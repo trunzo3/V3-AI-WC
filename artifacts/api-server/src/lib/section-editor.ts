@@ -1,4 +1,4 @@
-import {answerLinkTexts,SECTION_PLACEHOLDER_RE} from "./section-content";
+import { answerLinkTexts, SECTION_PLACEHOLDER_RE } from "./section-content";
 import { isDeepStrictEqual as equal } from "node:util";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
@@ -114,43 +114,107 @@ function questions(blocks: Block[]) {
       .map((f) => [f.fieldKey, f.label]),
   );
 }
-async function impact(
+// Never attach a displaced submission to a different block at the old index.
+// Negative positions park disconnected records without losing their contents.
+export type Move = {
+  kind: "form" | "poll";
+  id: number;
+  from: number;
+  to: number;
+};
+export async function moveResponses(tx: Tx, moves: Move[], reverse = false) {
+  for (const kind of ["form", "poll"] as const) {
+    const table = kind === "form" ? sql`form_responses` : sql`poll_responses`;
+    const rows = moves.filter((m) => m.kind === kind);
+    if (!rows.length) continue;
+    const ids = sql.join(
+      rows.map((m) => sql`${m.id}`),
+      sql`, `,
+    );
+    await tx.execute(
+      sql`update ${table} set block_index=-id where id in (${ids})`,
+    );
+    const cases = sql.join(
+      rows.map((m) => sql`when ${m.id} then ${reverse ? m.from : m.to}::int`),
+      sql` `,
+    );
+    await tx.execute(
+      sql`update ${table} set block_index=case id ${cases} end where id in (${ids})`,
+    );
+  }
+}
+export async function impact(
   tx: Tx,
   current: GenericSection,
   blocks: Block[],
   positions?: number[],
+  showNotes = current.showNotesField,
 ) {
-  const warnings: string[] = [];
-  const answers = await counts(tx, current);
-  current.contentBlocks.forEach((b, i) => {
-    const count = answers[i];
-    if (!count) return;
-    const target =
-      b.type === "field"
-        ? blocks.find((n) => n.type === "field" && n.fieldKey === b.fieldKey)
-        : blocks[i];
-    const moved = b.type !== "field" && positions && positions[i] !== i;
-    if (
-      moved ||
-      target?.type !== b.type ||
-      keys(b).some((k) => !keys(target).includes(k)) ||
-      (b.type === "form" &&
-        b.collectResponses &&
-        target?.type === "form" &&
-        !target.collectResponses)
-    ) {
-      const name = b.type === "field" ? "answer box" : b.type;
-      warnings.push(
-        `${count === 1 ? "1 person has" : `${count} people have`} answered this ${name} (block ${i + 1}). Saving will disconnect their answers.`,
-      );
-    }
-  });
+  const warnings: string[] = [],
+    moves: Move[] = [];
   const after = questions(blocks);
   const affected = new Set(
-    [...questions(current.contentBlocks)]
-      .filter(([k, label]) => after.get(k) !== label)
-      .map(([k]) => k),
+    [...questions(current.contentBlocks).keys()].filter((k) => !after.has(k)),
   );
+  if (current.showNotesField && !showNotes) affected.add("notes");
+  const ref = `^generic_${current.id}(__copy[0-9]+)?$`;
+  const work = await tx.execute<{
+    kind: "field" | "form" | "poll";
+    person: number;
+    id: number;
+    pos: number;
+    key: string;
+  }>(sql`
+ select 'field' kind, participant_id person,id,null::int pos,field_key as key from notes where section_id ~ ${ref} and btrim(content)<>''
+ union all select 'form',participant_id,id,block_index,null from form_responses where section_id ~ ${ref} and block_index>=0
+ union all select 'poll',participant_id,id,block_index,null from poll_responses where section_id ~ ${ref} and block_index>=0`);
+  const missing = new Set<number>();
+  const targets = new Map<number, number>();
+  const sameBlocks = equal(current.contentBlocks, blocks);
+  current.contentBlocks.forEach((old, i) => {
+    if (old.type !== "form" && old.type !== "poll") return;
+    if (sameBlocks) {
+      targets.set(i, i);
+      return;
+    }
+    const choices = blocks
+      .map((b, j) => ({ b, j }))
+      .filter(
+        ({ b }) =>
+          b.type === old.type &&
+          keys(old).every((k) => keys(b).includes(k)) &&
+          (b.type !== "form" || b.collectResponses),
+      );
+    const exact = choices.filter(({ b }) => equal(old, b));
+    const candidates = exact.length ? exact : choices;
+    const selected =
+      candidates.length === 1
+        ? candidates[0]
+        : candidates.find(({ j }) => positions?.[j] === i);
+    if (selected) targets.set(i, selected.j);
+  });
+  for (const row of work.rows) {
+    if (row.kind === "field") {
+      if (affected.has(row.key)) missing.add(row.person);
+      continue;
+    }
+    let to = targets.get(row.pos);
+    if (
+      current.contentBlocks[row.pos]?.type !== row.kind ||
+      [...targets.values()].filter((t) => t === to).length !== 1
+    )
+      to = undefined;
+    if (to === undefined) {
+      missing.add(row.person);
+      to = -row.id;
+    }
+    if (to !== row.pos)
+      moves.push({ kind: row.kind, id: row.id, from: row.pos, to });
+  }
+  if (missing.size)
+    warnings.push(
+      `${missing.size === 1 ? "1 person has" : missing.size + " people have"} answered questions that will be disconnected. Saving will disconnect their answers.`,
+    );
   if (affected.size) {
     const refs = [`generic_${current.id}`, current.slug];
     const links = (b: Block) => {
@@ -159,7 +223,11 @@ async function impact(
           refs.includes(b.source) &&
           b.recapFields.some((f) => affected.has(f.fieldKey))
         );
-      return answerLinkTexts(b).some(text=>[...text.matchAll(SECTION_PLACEHOLDER_RE)].some(m=>refs.includes(m[1])&&affected.has(m[2])));
+      return answerLinkTexts(b).some((text) =>
+        [...text.matchAll(SECTION_PLACEHOLDER_RE)].some(
+          (m) => refs.includes(m[1]) && affected.has(m[2]),
+        ),
+      );
     };
     const others = await tx
       .select({
@@ -175,7 +243,7 @@ async function impact(
           `“${row.title}” links to a question you changed or removed.`,
         );
   }
-  return warnings;
+  return { warnings, moves };
 }
 
 type Review = {
@@ -230,16 +298,16 @@ export async function editSection(
         return { status: 409, error: "The earlier topic no longer exists." };
     } else if (equal(rawBlocks, current.contentBlocks))
       delete patch.contentBlocks;
-    if (
-      (review.reviewChanges || review.restoreVersion) &&
-      patch.contentBlocks &&
-      !equal(patch.contentBlocks, current.contentBlocks)
-    ) {
-      const warnings = await impact(
+    if (patch.contentBlocks || patch.showNotesField !== undefined) {
+      await tx.execute(
+        sql`lock table notes,form_responses,poll_responses in share row exclusive mode`,
+      );
+      const { warnings, moves } = await impact(
         tx,
         current,
-        patch.contentBlocks,
+        patch.contentBlocks ?? current.contentBlocks,
         review.restoreVersion ? undefined : review.originalPositions,
+        patch.showNotesField,
       );
       if (warnings.length && !equal(warnings, review.confirmedWarnings))
         return {
@@ -247,6 +315,7 @@ export async function editSection(
           error: "Review these changes before saving.",
           warnings,
         };
+      await moveResponses(tx, moves);
     }
     return { status: 200, section: await replaceSection(tx, current, patch) };
   });

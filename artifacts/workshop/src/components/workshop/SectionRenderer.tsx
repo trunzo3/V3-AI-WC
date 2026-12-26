@@ -31,7 +31,7 @@ import {
   useResolveTemplate,
   useResolveTemplateParts,
 } from "@/hooks/use-resolve-template";
-import { LiveValuesProvider } from "@/hooks/use-live-values";
+import { LiveValuesProvider,useLiveValues } from "@/hooks/use-live-values";
 import { CopyButton } from "./CopyButton";
 import { PollBlock } from "./PollBlock";
 import { RichBody } from "./RichBody";
@@ -118,7 +118,16 @@ function PromptBlock({
       ? `[your answer from "${title}"]`
       : "[your answer from an earlier section]";
   };
-  const hasEmpty = parts.some((p) => p.kind === "empty");
+  const current=useLiveValues();
+  const reminders=new Map<string,string>();
+  for(const part of parts){
+    if(part.kind!=='empty')continue;
+    const source=sectionsResp?.sections.find(s=>s.id===part.sectionRef||s.generic?.slug===part.sectionRef);
+    const local=source?.id===current?.sectionId&&!!source;
+    const label=source?.questionLabels?.[part.fieldKey]??source?.generic?.contentBlocks.flatMap<{fieldKey?:string;label?:string}>(b=>b.type==='field'?[b]:b.fields??[]).find(f=>f.fieldKey===part.fieldKey)?.label;
+    const wording=label?.replace(/\{\{[^{}]+\}\}/g,'…')||(part.fieldKey==='notes'?'Your Notes':'Question unavailable');
+    reminders.set(`${source?.id??part.sectionRef}:${part.fieldKey}`,`Not answered yet: "${wording}" in ${local?'this section':`"${source?.title??'an earlier section'}"`}`);
+  }
   const copyText = parts
     .map((p) => (p.kind === "empty" ? placeholderFor(p.sectionRef) : p.text))
     .join("");
@@ -146,12 +155,12 @@ function PromptBlock({
         )}
       </pre>
       <CopyButton text={copyText} label={buttonLabel || "Copy Prompt"} />
-      {hasEmpty && (
+      {reminders.size>0 && (
         <p
           className="text-xs text-accent mt-2"
           data-testid="prompt-missing-answer-note"
         >
-          Fill in that section first.
+          {[...reminders].map(([key,line])=><span className="block" key={key}>{line}</span>)}
         </p>
       )}
     </div>

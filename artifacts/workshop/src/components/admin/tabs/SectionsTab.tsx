@@ -1,3 +1,4 @@
+import {useLibraryTools} from "../LibraryCopies";
 import {duplicateLinks} from "../answer-names";
 import { SectionUpload } from "../SectionUpload";
 import {Fragment,useRef} from 'react';
@@ -13,7 +14,7 @@ import {
   useAdminListGenericSections,
   useAdminCreateGenericSection,
   useAdminUpdateGenericSection,
-  useAdminDeleteGenericSection,
+
   useAdminUnlockAllForCohort,
   useAdminListGenericSectionUsage,
   useGetSectionEditor,
@@ -195,12 +196,11 @@ export function SectionsTab({ cohortId }: Props) {
   const usageLabel = (id: number) => {
     if (usageQ.isError) return "Could not load cohort usage";
     if (!usageQ.data) return "Loading cohorts…";
-    return cohortLabels.get(id)?.join(" · ") || "Not used in any cohort";
+    return cohortLabels.get(id)?.join(" · ") || "Not used";
   };
-  const matchingLibrary = useMemo(() => generics.filter(g =>
-    !searchTerm || g.title.toLowerCase().includes(searchTerm) ||
-    cohortLabels.get(g.id)?.some(name => name.toLowerCase().includes(searchTerm))
-  ), [generics, searchTerm, cohortLabels]);
+  const tools=useLibraryTools(generics,cohortLabels,!!usageQ.data&&!usageQ.isError,()=>{qc.invalidateQueries({queryKey:getAdminListGenericSectionsQueryKey()});qc.invalidateQueries({queryKey:getAdminListGenericSectionUsageQueryKey()})});
+  const matchingLibrary=generics.filter(g=>(tools.unused?tools.available(g.id):searchTerm||!tools.roots.has(g.id))&&(!searchTerm||g.title.toLowerCase().includes(searchTerm)||cohortLabels.get(g.id)?.some(n=>n.toLowerCase().includes(searchTerm))));
+  const expandedRow=(g:AdminGenericSection)=>searchTerm?[g]:tools.expand(g);
   const activeLibrary = useMemo(
     () => matchingLibrary.filter(g => !g.archived), [matchingLibrary],
   );
@@ -267,11 +267,6 @@ export function SectionsTab({ cohortId }: Props) {
 
   // Which archived row has its "Where it's used" panel open.
   const [whereOpenFor, setWhereOpenFor] = useState<number | null>(null);
-
-  // Type-to-confirm permanent delete target + typed text.
-  const [confirmDeleteFor, setConfirmDeleteFor] =
-    useState<AdminGenericSection | null>(null);
-  const [confirmDeleteText, setConfirmDeleteText] = useState("");
 
   // Rows by group id, each sorted by sortOrder. Rows whose group is not one
   // of the cohort's groups (shouldn't happen) are listed under "(no group)".
@@ -830,7 +825,7 @@ export function SectionsTab({ cohortId }: Props) {
 
   const createGenMut = useAdminCreateGenericSection();
   const updateGenMut = useAdminUpdateGenericSection();
-  const deleteGenMut = useAdminDeleteGenericSection();
+
 
   // Duplicate a section row. Generic sections get a full content copy (a new
   // row in the generic section library); built-in sections get an alias id
@@ -851,7 +846,7 @@ export function SectionsTab({ cohortId }: Props) {
       createGenMut.mutate(
         {
           data: {
-            title: `${g.title} (copy)`,
+            title: `${g.title} (copy)`,copyOf:g.id,
             contentBlocks: duplicateLinks(g.contentBlocks ?? [],r.sectionId,g.slug),
             goalText: g.goalText ?? null,
             sectionType: g.sectionType,
@@ -1024,30 +1019,6 @@ export function SectionsTab({ cohortId }: Props) {
     }
   };
 
-  const deleteGeneric = (g: AdminGenericSection) => {
-    deleteGenMut.mutate(
-      { id: g.id },
-      {
-        onSuccess: () => {
-          toast({ title: "Section permanently deleted" });
-          qc.invalidateQueries({
-            queryKey: getAdminListGenericSectionsQueryKey(),
-          });
-          qc.invalidateQueries({
-            queryKey: getAdminListCohortSectionsQueryKey(cohortId),
-          });
-          qc.invalidateQueries({
-            queryKey: getAdminListGenericSectionUsageQueryKey(),
-          });
-        },
-        onError: (err) => {
-          if (isAdminAuthError(err)) return;
-          toast({ title: "Delete failed", variant: "destructive" });
-        },
-      },
-    );
-  };
-
   // Archive (hide from library, keep every cohort attachment) or restore.
   const setArchived = (g: AdminGenericSection, archived: boolean) => {
     updateGenMut.mutate(
@@ -1079,8 +1050,7 @@ export function SectionsTab({ cohortId }: Props) {
     if (inUse) {
       setArchived(g, true);
     } else {
-      setConfirmDeleteText("");
-      setConfirmDeleteFor(g);
+      void tools.remove([g.id]);
     }
   };
 
@@ -1123,7 +1093,7 @@ export function SectionsTab({ cohortId }: Props) {
         <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle>Sections</CardTitle>
           <div className="flex flex-wrap gap-2">
-            <SectionUpload library={library} dirty={dirty}/>
+            <SectionUpload cohortId={cohortId} library={library} dirty={dirty}/>
             <Dialog open={genOpen} onOpenChange={setGenOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline" onClick={openCreateGeneric} data-testid="button-add-generic">
@@ -2529,6 +2499,7 @@ export function SectionsTab({ cohortId }: Props) {
               value={librarySearch}
               onChange={e => { setLibrarySearch(e.target.value); setSearchCollapsed({}); }}
             />
+            {tools.controls}
             {topicsEditorOpen && (
               <div className="mb-4 rounded-md border bg-muted/30 p-3">
                 <div className="text-xs text-muted-foreground mb-2">
@@ -2563,7 +2534,7 @@ export function SectionsTab({ cohortId }: Props) {
                     </button>
                     {!collapsed && (
                       <div className="space-y-2 mt-1">
-                        {group.map((g) => {
+                        {group.flatMap(expandedRow).map((g) => {
                           const sectionId = `generic_${g.id}`;
                           const alreadyInCohort = rows.some(
                             (r) => r.sectionId === sectionId,
@@ -2572,10 +2543,10 @@ export function SectionsTab({ cohortId }: Props) {
                             <div
                               key={g.id}
                               className="flex items-center justify-between p-2 border rounded-md"
-                              data-testid={`generic-library-row-${g.id}`}
+                              style={{marginLeft:tools.roots.has(g.id)?24:0}} data-testid={`generic-library-row-${g.id}`}
                             >
                               <div className="min-w-0">
-                                <div className="font-medium">{g.title}</div>
+                                {tools.badge(g)}<div className="font-medium">{g.title}</div>
                                 <div className="text-sm text-muted-foreground break-words">{usageLabel(g.id)}</div>
                                 <div className="text-xs text-muted-foreground font-mono">
                                   generic_{g.id}
@@ -2696,7 +2667,7 @@ export function SectionsTab({ cohortId }: Props) {
           {(searchTerm ? !searchCollapsed[0] : !archivedCollapsed) && (
             <CardContent>
               <div className="space-y-2">
-                {archivedLibrary.map((g) => {
+                {archivedLibrary.flatMap(expandedRow).map((g) => {
                   const usage = usageByGeneric.get(g.id) ?? [];
                   const whereOpen = whereOpenFor === g.id;
                   return (
@@ -2706,7 +2677,7 @@ export function SectionsTab({ cohortId }: Props) {
                         data-testid={`archived-row-${g.id}`}
                       >
                         <div className="min-w-0">
-                          <div className="font-medium">{g.title}</div>
+                          {tools.badge(g)}<div className="font-medium">{g.title}</div>
                           <div className="text-sm text-muted-foreground break-words">{usageLabel(g.id)}</div>
                           <div className="text-xs text-muted-foreground font-mono">
                             generic_{g.id}
@@ -2737,10 +2708,7 @@ export function SectionsTab({ cohortId }: Props) {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => {
-                              setConfirmDeleteText("");
-                              setConfirmDeleteFor(g);
-                            }}
+                            disabled={!tools.available(g.id)} onClick={()=>tools.remove([g.id])}
                             title="Delete permanently"
                             data-testid={`button-delete-archived-${g.id}`}
                           >
@@ -2788,62 +2756,6 @@ export function SectionsTab({ cohortId }: Props) {
           )}
         </Card>
       )}
-
-      {/* Type-to-confirm permanent delete (only offered for sections not
-          attached to any cohort, or from the Archived Sections area). */}
-      <Dialog
-        open={confirmDeleteFor !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setConfirmDeleteFor(null);
-            setConfirmDeleteText("");
-          }
-        }}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Permanently delete section?</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Type <span className="font-mono font-bold">delete</span> to
-              permanently remove "{confirmDeleteFor?.title}". This also
-              removes it from any cohort that still has it and cannot be
-              undone.
-            </p>
-            <Input
-              value={confirmDeleteText}
-              onChange={(e) => setConfirmDeleteText(e.target.value)}
-              placeholder="delete"
-              data-testid="input-confirm-delete"
-            />
-          </div>
-          <DialogFooter>
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setConfirmDeleteFor(null);
-                setConfirmDeleteText("");
-              }}
-              data-testid="button-cancel-confirm-delete"
-            >
-              Cancel
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={confirmDeleteText.trim().toLowerCase() !== "delete"}
-              onClick={() => {
-                if (confirmDeleteFor) deleteGeneric(confirmDeleteFor);
-                setConfirmDeleteFor(null);
-                setConfirmDeleteText("");
-              }}
-              data-testid="button-confirm-delete"
-            >
-              Delete permanently
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Read-only preview dialog. Editing happens from the main section
           list (each level row has its own Edit pencil), so this is just a

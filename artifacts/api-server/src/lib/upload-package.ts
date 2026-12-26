@@ -47,6 +47,7 @@ async function unpack(bytes: Buffer, assets: Map<string, Asset>) {
   const seen = new Set<string>();
   let json: Buffer | undefined;
   let expanded = 0;
+  let folder = "";
   try {
     if (zip.entryCount > 256)
       throw new UploadProblem("Use no more than 256 ZIP entries.");
@@ -74,7 +75,12 @@ async function unpack(bytes: Buffer, assets: Map<string, Asset>) {
           throw new UploadProblem("Invalid ZIP folder.");
         continue;
       }
-      if (!/\.(json|png|jpe?g|webp|pdf)$/i.test(path))
+      const hidden = path
+        .split("/")
+        .some(
+          (n) => n === "__MACOSX" || n === ".DS_Store" || n.startsWith("._"),
+        );
+      if (!hidden && !/\.(json|png|jpe?g|webp|pdf)$/i.test(path))
         throw new UploadProblem(
           `${path}: unexpected file type. Use JSON, PNG, JPG, WebP or PDF.`,
         );
@@ -95,7 +101,9 @@ async function unpack(bytes: Buffer, assets: Map<string, Asset>) {
       const data = Buffer.concat(parts);
       if (data.length !== entry.uncompressedSize || crc32(data) !== entry.crc32)
         throw new UploadProblem(`${path} is damaged.`);
+      if (hidden) continue;
       if (/\.json$/i.test(path)) {
+        folder = path.slice(0, path.lastIndexOf("/") + 1);
         if (json) throw new UploadProblem("Include only one JSON file.");
         json = data;
       } else
@@ -110,6 +118,16 @@ async function unpack(bytes: Buffer, assets: Map<string, Asset>) {
     zip.close();
   }
   if (!json) throw new UploadProblem("Include one JSON file in the ZIP.");
+  if (
+    folder &&
+    folder.split("/").length === 2 &&
+    [...assets.keys()].every((p) => p.startsWith(folder))
+  ) {
+    for (const [path, a] of [...assets]) {
+      assets.delete(path);
+      assets.set(path.slice(folder.length), a);
+    }
+  }
   return json;
 }
 export async function readPackage(bytes: Buffer, format: unknown) {

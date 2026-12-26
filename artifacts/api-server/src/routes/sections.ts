@@ -1,3 +1,5 @@
+import { getBuiltinConversion } from "../lib/builtin-conversions";
+import { baseSectionId } from "../lib/sections";
 import { Router, type IRouter } from "express";
 import { z } from "zod/v4";
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -17,7 +19,11 @@ import {
 } from "../lib/sections";
 import { requireParticipant, getParticipantContext } from "../middlewares/auth";
 import { isSectionUnlocked } from "../lib/section-access";
-import { getCohortGroups, groupIdForRow, groupOrderIndex } from "../lib/cohort-groups";
+import {
+  getCohortGroups,
+  groupIdForRow,
+  groupOrderIndex,
+} from "../lib/cohort-groups";
 
 const router: IRouter = Router();
 
@@ -42,6 +48,7 @@ interface SectionResponse {
   unlocked: boolean;
   hasCode: boolean;
   hasNotes: boolean;
+  questionLabels?: Record<string, string>;
   isGeneric: boolean;
   generic: {
     contentBlocks: GenericContentBlockResponse[];
@@ -152,7 +159,24 @@ router.get("/sections", requireParticipant, async (req, res) => {
       explicitlyUnlocked: unlockedIds.has(cs.sectionId),
     });
 
+    const builtin =
+      !isGeneric && getBuiltinConversion(baseSectionId(cs.sectionId));
+    const questionLabels =
+      builtin && builtin.kind === "convertible"
+        ? Object.fromEntries(
+            builtin
+              .blocks({ llmTools: [], variants: new Map() })
+              .flatMap((b) =>
+                b.type === "field"
+                  ? [[b.fieldKey, b.label]]
+                  : b.type === "form"
+                    ? b.fields.map((f) => [f.fieldKey, f.label])
+                    : [],
+              ),
+          )
+        : undefined;
     sections.push({
+      questionLabels,
       id: cs.sectionId,
       title,
       description,
@@ -177,7 +201,12 @@ router.get("/sections", requireParticipant, async (req, res) => {
   res.set("Cache-Control", "no-store");
   res.json({
     sections,
-    groups: groups.map((g) => ({ id: g.id, name: g.name, sortOrder: g.sortOrder, isOpen: g.isOpen })),
+    groups: groups.map((g) => ({
+      id: g.id,
+      name: g.name,
+      sortOrder: g.sortOrder,
+      isOpen: g.isOpen,
+    })),
   });
 });
 

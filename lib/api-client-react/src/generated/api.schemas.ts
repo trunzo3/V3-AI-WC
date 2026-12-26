@@ -202,6 +202,8 @@ export const SectionType = {
   locked: "locked",
 } as const;
 
+export type SectionQuestionLabels = { [key: string]: string };
+
 export type GenericContentBlockType =
   (typeof GenericContentBlockType)[keyof typeof GenericContentBlockType];
 
@@ -482,6 +484,7 @@ export interface Section {
   hasCode: boolean;
   /** True when the current participant has saved at least one non-empty note for this section. */
   hasNotes: boolean;
+  questionLabels?: SectionQuestionLabels;
   isGeneric: boolean;
   generic?: SectionGeneric;
 }
@@ -1094,7 +1097,17 @@ export interface AdminVariantUpsertResponse {
   variant?: AdminContentVariant | null;
 }
 
+export interface LibraryRemoval {
+  /** @minItems 1 */
+  ids: number[];
+  confirmation?: string;
+  token?: string;
+}
+
 export interface AdminGenericSection {
+  comparison?: string;
+  /** @nullable */
+  copyOf?: number | null;
   id: number;
   title: string;
   slug?: string | null;
@@ -1148,6 +1161,8 @@ export interface SectionVersion {
 }
 
 export interface AdminGenericSectionRequest {
+  /** @nullable */
+  copyOf?: number | null;
   reviewChanges?: boolean;
   originalPositions?: number[];
   confirmedWarnings?: string[];
@@ -1386,6 +1401,10 @@ export type GetPollResultsParams = {
   sectionId: string;
   blockIndex: number;
 };
+
+export type SectionPackage200 = { [key: string]: unknown };
+
+export type ReviewLibraryRemoval200 = { [key: string]: unknown };
 
 export type GetSectionEditor200 = {
   counts: number[];

@@ -186,6 +186,7 @@ export const genericSectionsTable = pgTable("generic_sections", {
   // Set by the seed, never derived from the row id; admin-created sections
   // have no slug. Prefill placeholders may reference a section by slug.
   slug: text("slug").unique(),
+  copyOf: integer("copy_of"),
   title: text("title").notNull(),
   contentBlocks: jsonb("content_blocks")
     .$type<GenericContentBlock[]>()

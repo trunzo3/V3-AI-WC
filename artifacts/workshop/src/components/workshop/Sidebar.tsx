@@ -196,7 +196,7 @@ export function Sidebar({
                           onClick={() => onSelectSection(section.id)}
                           data-testid={`sidebar-item-${section.id}`}
                           className={cn(
-                            "w-full flex items-center gap-2 pl-9 pr-3 py-2 text-sm transition-colors text-left",
+                            "w-full flex items-start gap-2 pl-9 pr-3 py-2 text-sm transition-colors text-left",
                             isActive
                               ? "bg-primary/10 text-primary font-medium border-r-2 border-primary"
                               : "text-foreground hover:bg-secondary",
@@ -204,10 +204,10 @@ export function Sidebar({
                           )}
                         >
                           {!section.unlocked ? (
-                            <Lock className="w-3 h-3 flex-shrink-0 text-muted-foreground" />
+                            <Lock className="mt-1 w-3 h-3 flex-shrink-0 text-muted-foreground" />
                           ) : section.hasNotes ? (
                             <span
-                              className="w-2 h-2 rounded-full bg-accent flex-shrink-0"
+                              className="mt-1.5 w-2 h-2 rounded-full bg-accent flex-shrink-0"
                               aria-label="Has notes"
                               data-testid={`sidebar-status-notes-${section.id}`}
                             />
@@ -216,12 +216,12 @@ export function Sidebar({
                             // circle so participants always see *something*
                             // next to an accessible section.
                             <span
-                              className="w-2 h-2 rounded-full border border-accent flex-shrink-0"
+                              className="mt-1.5 w-2 h-2 rounded-full border border-accent flex-shrink-0"
                               aria-label="Unlocked, no notes yet"
                               data-testid={`sidebar-status-unlocked-${section.id}`}
                             />
                           )}
-                          <span className="truncate">{section.title}</span>
+                          <span className="min-w-0 whitespace-normal [overflow-wrap:anywhere]">{section.title}</span>
                         </button>
                       );
                     })}

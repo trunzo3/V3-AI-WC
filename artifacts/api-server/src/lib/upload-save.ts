@@ -1,3 +1,4 @@
+import { reverseUpdate } from "./update-save";
 import { createHash } from "node:crypto";
 import { eq, inArray, sql, asc, or } from "drizzle-orm";
 import {
@@ -180,6 +181,8 @@ export async function undo(tx: Tx, id: string) {
   await tx.execute(
     sql`lock table generic_sections, cohort_sections, cohort_groups, library_topics, section_files, notes, poll_responses, form_responses in share row exclusive mode`,
   );
+  if ("prior" in r)
+    return reverseUpdate(tx, id, r as Parameters<typeof reverseUpdate>[2]);
   const pattern = `^generic_(${r.sections.join("|")})(__copy[0-9]+)?$`;
   if (
     (

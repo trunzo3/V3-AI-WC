@@ -14,6 +14,7 @@ All participant endpoints require an authenticated session cookie
  * OpenAPI spec version: 0.1.0
  */
 import type { SectionGeneric } from "./sectionGeneric";
+import type { SectionQuestionLabels } from "./sectionQuestionLabels";
 import type { SectionType } from "./sectionType";
 
 export interface Section {
@@ -32,6 +33,7 @@ export interface Section {
   hasCode: boolean;
   /** True when the current participant has saved at least one non-empty note for this section. */
   hasNotes: boolean;
+  questionLabels?: SectionQuestionLabels;
   isGeneric: boolean;
   generic?: SectionGeneric;
 }

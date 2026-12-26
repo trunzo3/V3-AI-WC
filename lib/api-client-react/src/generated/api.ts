@@ -103,6 +103,7 @@ import type {
   GetSectionEditor200,
   GuideRevision,
   HealthStatus,
+  LibraryRemoval,
   LlmToolsResponse,
   LoginRequest,
   LoginResponse,
@@ -117,7 +118,9 @@ import type {
   PollResponseSubmitRequest,
   PollResponseSubmitResponse,
   PollResultsResponse,
+  ReviewLibraryRemoval200,
   SafariTabsResponse,
+  SectionPackage200,
   SectionsResponse,
   SuccessResponse,
   UnauthorizedResponse,
@@ -4681,6 +4684,167 @@ export const useAdminDeleteTopic = <
   TContext
 > => {
   return useMutation(getAdminDeleteTopicMutationOptions(options));
+};
+
+export const getSectionPackageUrl = (cohortId: number) => {
+  return `/api/admin/section-uploads/download/${cohortId}`;
+};
+
+export const sectionPackage = async (
+  cohortId: number,
+  options?: RequestInit,
+): Promise<SectionPackage200> => {
+  return customFetch<SectionPackage200>(getSectionPackageUrl(cohortId), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getSectionPackageQueryKey = (cohortId: number) => {
+  return [`/api/admin/section-uploads/download/${cohortId}`] as const;
+};
+
+export const getSectionPackageQueryOptions = <
+  TData = Awaited<ReturnType<typeof sectionPackage>>,
+  TError = ErrorType<unknown>,
+>(
+  cohortId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof sectionPackage>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getSectionPackageQueryKey(cohortId);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof sectionPackage>>> = ({
+    signal,
+  }) => sectionPackage(cohortId, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!cohortId,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof sectionPackage>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type SectionPackageQueryResult = NonNullable<
+  Awaited<ReturnType<typeof sectionPackage>>
+>;
+export type SectionPackageQueryError = ErrorType<unknown>;
+
+export function useSectionPackage<
+  TData = Awaited<ReturnType<typeof sectionPackage>>,
+  TError = ErrorType<unknown>,
+>(
+  cohortId: number,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof sectionPackage>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getSectionPackageQueryOptions(cohortId, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getReviewLibraryRemovalUrl = () => {
+  return `/api/admin/library-removal`;
+};
+
+export const reviewLibraryRemoval = async (
+  libraryRemoval: LibraryRemoval,
+  options?: RequestInit,
+): Promise<ReviewLibraryRemoval200> => {
+  return customFetch<ReviewLibraryRemoval200>(getReviewLibraryRemovalUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(libraryRemoval),
+  });
+};
+
+export const getReviewLibraryRemovalMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewLibraryRemoval>>,
+    TError,
+    { data: BodyType<LibraryRemoval> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof reviewLibraryRemoval>>,
+  TError,
+  { data: BodyType<LibraryRemoval> },
+  TContext
+> => {
+  const mutationKey = ["reviewLibraryRemoval"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reviewLibraryRemoval>>,
+    { data: BodyType<LibraryRemoval> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return reviewLibraryRemoval(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ReviewLibraryRemovalMutationResult = NonNullable<
+  Awaited<ReturnType<typeof reviewLibraryRemoval>>
+>;
+export type ReviewLibraryRemovalMutationBody = BodyType<LibraryRemoval>;
+export type ReviewLibraryRemovalMutationError = ErrorType<unknown>;
+
+export const useReviewLibraryRemoval = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reviewLibraryRemoval>>,
+    TError,
+    { data: BodyType<LibraryRemoval> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reviewLibraryRemoval>>,
+  TError,
+  { data: BodyType<LibraryRemoval> },
+  TContext
+> => {
+  return useMutation(getReviewLibraryRemovalMutationOptions(options));
 };
 
 /**

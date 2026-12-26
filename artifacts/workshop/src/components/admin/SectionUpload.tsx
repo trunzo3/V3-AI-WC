@@ -24,10 +24,21 @@ import { Upload, FileText } from "lucide-react";
 import { SectionPreview, type Draft } from "./SectionPreview";
 import { formatGuide } from "./upload-guide";
 
+import { SectionDownload } from "./SectionDownload";
 type Preview = {
+  updating: boolean;
+  omitted?: string[];
   token: string;
   sections: (Draft & {
     key: string;
+    status: "New" | "Update" | "No changes";
+    changes: string[];
+    warnings: string[];
+    disconnect: boolean;
+    before?: Draft;
+    beforeGroup?: string;
+    beforePosition?: number;
+    displayName?: string;
     group: string;
     order: number;
     topic: string;
@@ -56,12 +67,16 @@ function downloadGuide() {
 }
 const base = `${import.meta.env.BASE_URL}api/admin/section-uploads`;
 export function SectionUpload({
+  cohortId,
   library,
   dirty,
 }: {
   library: AdminGenericSection[];
   dirty: boolean;
+  cohortId: number;
 }) {
+  const [skip, setSkip] = useState<number[]>([]);
+  const [confirm, setConfirm] = useState(false);
   const qc = useQueryClient();
   const { data } = useAdminListCohorts();
   const input = useRef<HTMLInputElement>(null);
@@ -89,6 +104,8 @@ export function SectionUpload({
     for (const queryKey of keys) void qc.invalidateQueries({ queryKey });
   }
   function choose(f: File) {
+    setSkip([]);
+    setConfirm(false);
     setFile(f);
     setTarget("");
     setPreview(undefined);
@@ -101,13 +118,21 @@ export function SectionUpload({
         : "",
     );
   }
-  async function run(action: "preview" | "add" | "undo", destination = target) {
+  async function run(
+    action: "preview" | "add" | "undo",
+    destination = target,
+    skipped = skip,
+    confirmed = false,
+  ) {
     if (!file || busy) return;
     setBusy(true);
+    setConfirm(false);
     setError("");
     try {
       const params = new URLSearchParams({
         action,
+        skip: skipped.join(","),
+        confirm: confirmed ? "yes" : "no",
         format: file.name.split(".").pop()!.toLowerCase(),
         cohort: destination,
         id: id.current,
@@ -148,6 +173,7 @@ export function SectionUpload({
         refresh();
       }
     } catch (e) {
+      if (action === "preview") setPreview(undefined);
       setError(
         e instanceof Error ? e.message : "Unable to complete the request.",
       );
@@ -189,6 +215,7 @@ export function SectionUpload({
         <Upload className="w-4 h-4 mr-2" />
         Upload sections
       </Button>
+      <SectionDownload cohortId={cohortId} dirty={dirty} />
       <Button variant="outline" onClick={downloadGuide}>
         <FileText className="w-4 h-4 mr-2" />
         Get the format guide
@@ -208,7 +235,9 @@ export function SectionUpload({
               {undone
                 ? "Upload undone"
                 : result
-                  ? "Sections added"
+                  ? preview?.updating
+                    ? "Changes applied"
+                    : "Sections added"
                   : "Upload sections"}
             </DialogTitle>
             <DialogDescription className="break-all">
@@ -217,7 +246,11 @@ export function SectionUpload({
           </DialogHeader>
           <div className="overflow-y-auto space-y-4 pr-2 text-sm min-h-0">
             {undone ? (
-              <p>Removed only the items added by this upload.</p>
+              <p>
+                {preview?.updating
+                  ? "Restored the previous sections and positions and removed new items."
+                  : "Removed only the items added by this upload."}
+              </p>
             ) : result ? (
               <>
                 <ul className="list-disc pl-5">
@@ -237,6 +270,22 @@ export function SectionUpload({
                   in or changed these sections.
                 </p>
               </>
+            ) : confirm ? (
+              <div className="p-4 bg-amber-50 text-amber-950 rounded-md">
+                <strong>Review disconnected answers</strong>
+                {preview?.sections.map(
+                  (s, i) =>
+                    !skip.includes(i) &&
+                    s.disconnect && (
+                      <div key={i} className="mt-3">
+                        <strong>{s.title}</strong>
+                        {s.warnings.map((w, j) => (
+                          <p key={j}>{w}</p>
+                        ))}
+                      </div>
+                    ),
+                )}
+              </div>
             ) : (
               <>
                 <div className="flex flex-wrap gap-3 items-center">
@@ -251,7 +300,8 @@ export function SectionUpload({
                     onChange={(e) => {
                       setTarget(e.target.value);
                       setPreview(undefined);
-                      void run("preview", e.target.value);
+                      setSkip([]);
+                      void run("preview", e.target.value, []);
                     }}
                   >
                     <option value="" disabled>
@@ -295,43 +345,147 @@ export function SectionUpload({
                         {w}
                       </p>
                     ))}
-                    {preview.sections
-                      .slice()
-                      .sort((a, b) => a.order - b.order)
-                      .map((s, i) => (
-                        <article
-                          key={i}
-                          className="border rounded-lg overflow-hidden"
-                        >
-                          <div className="px-5 py-3 bg-muted text-xs flex gap-2 flex-wrap items-center">
-                            <strong>
-                              {i + 1} · {s.topic}
-                            </strong>
-                            {target !== "library" && (
-                              <>
-                                <span> / {s.group}</span>
-                                {s.newGroup && (
-                                  <span className="bg-amber-100 text-amber-950 px-2 py-1 rounded">
-                                    New · locked
-                                  </span>
+                    {preview.updating ? (
+                      <>
+                        {preview.sections.map((s, i) => (
+                          <article
+                            key={i}
+                            className="rounded-lg border overflow-hidden"
+                          >
+                            <div className="flex items-start gap-3 p-4 bg-muted/50">
+                              <span
+                                className={`rounded px-2 py-1 font-semibold text-xs ${s.status === "New" ? "bg-green-100 text-green-900" : s.status === "Update" ? "bg-blue-100 text-blue-950" : "bg-muted text-muted-foreground"}`}
+                              >
+                                {s.status}
+                              </span>
+                              <div className="flex-1 min-w-0">
+                                <strong>{s.displayName || s.title}</strong>
+                                <p className="text-muted-foreground text-xs mt-1">
+                                  {s.group} · Position {s.order}
+                                  {s.newGroup ? " · New locked group" : ""}
+                                </p>
+                              </div>
+                              <label className="flex items-center gap-2">
+                                <input
+                                  type="checkbox"
+                                  disabled={busy}
+                                  checked={skip.includes(i)}
+                                  onChange={() => {
+                                    const next = skip.includes(i)
+                                      ? skip.filter((n) => n !== i)
+                                      : [...skip, i];
+                                    setSkip(next);
+                                    void run("preview", target, next);
+                                  }}
+                                />{" "}
+                                Skip
+                              </label>
+                            </div>
+                            {!skip.includes(i) && (
+                              <div className="px-4 pb-3 break-words">
+                                {s.changes.length > 0 && (
+                                  <ul className="list-disc pl-5 my-3 text-sm">
+                                    {s.changes.map((v, k) => (
+                                      <li key={k}>{v}</li>
+                                    ))}
+                                  </ul>
                                 )}
-                              </>
+                                {s.warnings.map((w, k) => (
+                                  <p
+                                    key={k}
+                                    className="p-2 my-2 bg-amber-50 text-amber-950 rounded"
+                                  >
+                                    {w}
+                                  </p>
+                                ))}
+                                <details>
+                                  <summary className="font-medium cursor-pointer pt-2 text-primary">
+                                    {s.before ? "Before and after" : "Preview"}
+                                  </summary>
+                                  <div
+                                    className={
+                                      s.before
+                                        ? "grid gap-4 sm:grid-cols-2 mt-4"
+                                        : "mt-4"
+                                    }
+                                  >
+                                    {s.before && (
+                                      <div className="min-w-0">
+                                        <strong>
+                                          Before · {s.beforeGroup} ·{" "}
+                                          {s.beforePosition}
+                                        </strong>
+                                        <SectionPreview
+                                          draft={s.before}
+                                          library={library}
+                                        />
+                                      </div>
+                                    )}
+                                    <div className="min-w-0">
+                                      <strong>
+                                        After · {s.group} · {s.order}
+                                      </strong>
+                                      <SectionPreview
+                                        draft={{
+                                          ...s,
+                                          title: s.displayName || s.title,
+                                        }}
+                                        library={sources}
+                                        images={preview.images}
+                                      />
+                                    </div>
+                                  </div>
+                                </details>
+                              </div>
                             )}
-                            <span className="ml-auto">
-                              {s.includeInWorkbook
-                                ? "In workbook"
-                                : "Not in workbook"}
-                            </span>
-                          </div>
-                          <div className="p-5">
-                            <SectionPreview
-                              draft={s}
-                              images={preview.images}
-                              library={sources}
-                            />
-                          </div>
-                        </article>
-                      ))}
+                          </article>
+                        ))}
+                        {!!preview.omitted?.length && (
+                          <p className="text-muted-foreground">
+                            <strong>Not in the file · unchanged:</strong>{" "}
+                            {preview.omitted.join(" · ")}
+                          </p>
+                        )}
+                      </>
+                    ) : (
+                      preview.sections
+                        .slice()
+                        .sort((a, b) => a.order - b.order)
+                        .map((s, i) => (
+                          <article
+                            key={i}
+                            className="border rounded-lg overflow-hidden"
+                          >
+                            <div className="px-5 py-3 bg-muted text-xs flex gap-2 flex-wrap items-center">
+                              <strong>
+                                {i + 1} · {s.topic}
+                              </strong>
+                              {target !== "library" && (
+                                <>
+                                  <span> / {s.group}</span>
+                                  {s.newGroup && (
+                                    <span className="bg-amber-100 text-amber-950 px-2 py-1 rounded">
+                                      New · locked
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                              <span className="ml-auto">
+                                {s.includeInWorkbook
+                                  ? "In workbook"
+                                  : "Not in workbook"}
+                              </span>
+                            </div>
+                            <div className="p-5">
+                              <SectionPreview
+                                draft={s}
+                                images={preview.images}
+                                library={sources}
+                              />
+                            </div>
+                          </article>
+                        ))
+                    )}
                   </>
                 )}
               </>
@@ -347,11 +501,15 @@ export function SectionUpload({
               variant="outline"
               disabled={busy}
               onClick={() => {
+                if (confirm) {
+                  setConfirm(false);
+                  return;
+                }
                 setFile(undefined);
                 setPreview(undefined);
               }}
             >
-              {result ? "Close" : "Cancel"}
+              {result ? "Close" : confirm ? "Go back" : "Cancel"}
             </Button>
             {!undone &&
               (result ? (
@@ -365,11 +523,30 @@ export function SectionUpload({
               ) : (
                 <Button
                   disabled={
-                    !preview || !!preview.errors.length || busy || dirty
+                    !preview ||
+                    !!preview.errors.length ||
+                    busy ||
+                    dirty ||
+                    (preview.updating &&
+                      !preview.sections.some(
+                        (s, i) =>
+                          !skip.includes(i) && s.status !== "No changes",
+                      ))
                   }
-                  onClick={() => run("add")}
+                  onClick={() =>
+                    !confirm &&
+                    preview?.sections.some(
+                      (s, i) => s.disconnect && !skip.includes(i),
+                    )
+                      ? setConfirm(true)
+                      : run("add", target, skip, confirm)
+                  }
                 >
-                  {busy && preview ? "Adding…" : "Add these sections"}
+                  {busy && preview
+                    ? "Saving…"
+                    : preview?.updating
+                      ? "Apply these changes"
+                      : "Add these sections"}
                 </Button>
               ))}
           </DialogFooter>

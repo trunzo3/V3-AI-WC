@@ -1,3 +1,4 @@
+import {copyText} from "@/lib/copy-text";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   useAdminListCohortFormResponses,
@@ -92,19 +93,6 @@ function localDateStamp(): string {
   const d = new Date();
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-
-async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    const el = document.createElement("textarea");
-    el.value = text;
-    document.body.appendChild(el);
-    el.select();
-    document.execCommand("copy");
-    document.body.removeChild(el);
-  }
 }
 
 export function ResponsesTab({ cohortId }: Props) {
@@ -247,7 +235,7 @@ export function ResponsesTab({ cohortId }: Props) {
     toast({ title: `Downloaded ${rows.length} row${rows.length === 1 ? "" : "s"}` });
   };
   const copyNonResponders = async () => {
-    await copyText(nonResponders.map((p) => `${p.name} <${p.email}>`).join("\n"));
+    if(!await copyText(nonResponders.map((p) => `${p.name} <${p.email}>`).join("\n")))return;
     toast({ title: `Copied ${nonResponders.length} name${nonResponders.length === 1 ? "" : "s"}` });
   };
 
@@ -313,7 +301,7 @@ export function ResponsesTab({ cohortId }: Props) {
           (r) => `${r.participantName}\n${pollAnswersToText(selected?.questions ?? [], r.answers)}`,
         )
       : responses.map((r) => `${r.participantName}\n${r.responseText}`);
-    await copyText(list.join("\n\n"));
+    if(!await copyText(list.join("\n\n")))return;
     toast({ title: `Copied ${list.length} submission${list.length === 1 ? "" : "s"}` });
   };
 
@@ -519,7 +507,7 @@ function ResponseCard({
 }) {
   const [copied, setCopied] = useState(false);
   const onCopy = async () => {
-    await copyText(r.responseText);
+    setCopied(false);if(!await copyText(r.responseText))return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };

@@ -16,6 +16,9 @@ All participant endpoints require an authenticated session cookie
 import type { GenericContentBlock } from "./genericContentBlock";
 
 export interface AdminGenericSection {
+  comparison?: string;
+  /** @nullable */
+  copyOf?: number | null;
   id: number;
   title: string;
   slug?: string | null;

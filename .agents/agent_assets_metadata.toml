@@ -448,3 +448,31 @@ mtime_ms = 1798066104274
 storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/6432723d-86d8-4444-b483-2cce6bdf362e/91b08f23-bd0b-4d38-aa46-e0fa9c182464"
 storage_version_token = "1798066113106345"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "eBtx12fjX2uSXX1VhrAFL"
+uri = "file://generated-artifacts/six/report.html"
+type = "html"
+title = "Workshop Companion · Development report"
+description = "Six changes, verification, nine screenshots and the full updated upload guide."
+logical_id = "f4bf322d-98a9-40ef-91d1-4f0b7eecdae5"
+content_hash = "sha256:034a66442628d326cf3536c5c351500ff15de398ff44a3a2f3ab9d9f849d76cd"
+size = 748554
+mtime_ms = 1798246070622
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/f4bf322d-98a9-40ef-91d1-4f0b7eecdae5/7f883d53-a822-4155-ba86-d3ae1c78ea81"
+storage_version_token = "1798246075302823"
+content_type = "text/html"
+
+[[outputs]]
+id = "YU-_MZr9girRIYtTwShoe"
+uri = "file://generated-artifacts/six/guide.txt"
+type = "text"
+title = "Section upload format guide"
+description = "The full plain text from Get the format guide, including showResults."
+logical_id = "9f23338e-ea65-4568-a951-081ee567a66d"
+content_hash = "sha256:67f65a944092ed6b90d3307ca982258451faaebb55d26e688d4126c4d8afc3ca"
+size = 9716
+mtime_ms = 1798246020487
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:a625c045-4fc0-479d-a902-0bc0fcd0500f/9f23338e-ea65-4568-a951-081ee567a66d/9f94a2e6-e546-4024-bc3d-818eaa148a29"
+storage_version_token = "1798246076004636"
+content_type = "text/plain"

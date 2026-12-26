@@ -1,3 +1,5 @@
+import { attachments } from "./section-package";
+import { createHash } from "node:crypto";
 import { z } from "zod/v4";
 import {
   db,
@@ -37,7 +39,17 @@ const input = genericCreateSchema
         /^[a-z][a-z0-9-]{0,63}$/,
         "Use a short key beginning with a lowercase letter, then lowercase letters, numbers or hyphens.",
       ),
-    topic: name.default("Uploads"),
+    id: z.number().int().positive().optional(),
+    revision: z.string().optional(),
+    layoutRevision: z.string().optional(),
+    files: z.array(z.string()).optional(),
+    displayName: z.string().nullish(),
+    code: z.string().nullish(),
+    codeActive: z.boolean().optional(),
+    visible: z.boolean().optional(),
+    defaultLevel: z.number().int().optional(),
+    archived: z.boolean().optional(),
+    topic: name.nullable().default("Uploads"),
     group: name.default("Uploaded sections"),
     order: z.number().int().positive().max(2147483647).optional(),
     blocks: z.array(z.record(z.string(), z.unknown())).max(200),
@@ -60,9 +72,13 @@ export async function review(
   cohortId: number | null,
   document: unknown,
   assets: Map<string, Asset>,
+  skip: number[] = [],
 ) {
   const root = z
-    .strictObject({ sections: z.array(z.unknown()).min(1).max(100) })
+    .strictObject({
+      sections: z.array(z.unknown()).max(100),
+      format: z.literal("sections-v2").optional(),
+    })
     .safeParse(document);
   if (!root.success)
     throw new UploadProblem(
@@ -101,6 +117,18 @@ export async function review(
         .where(eq(cohortSectionsTable.cohortId, cohortId))
         .orderBy(asc(cohortSectionsTable.id))
     : [];
+  const updating =
+    root.data.format === "sections-v2" ||
+    root.data.sections.some((r) => !!r && typeof r === "object" && "id" in r);
+  if (!updating && !root.data.sections.length)
+    throw new UploadProblem("Include at least one section.");
+  const existingFiles = updating
+    ? await attachments(
+        tx,
+        current.map((r) => r.sectionId),
+      )
+    : [];
+  const matched = new Set<number>();
   const titles = new Set(
     current
       .flatMap((r) => [
@@ -160,14 +188,53 @@ export async function review(
     if (keys.has(meta.key))
       errors.push(`${label}: the key “${meta.key}” is already used.`);
     keys.add(meta.key);
-    if (cohortId && titles.has(norm(meta.title)))
+    if (!updating && cohortId && titles.has(norm(meta.title)))
       warnings.push(
         `${label}: this title already exists in the cohort or upload. A separate section will be added.`,
       );
     titles.add(norm(meta.title));
+    if (meta.id && matched.has(meta.id))
+      errors.push(`${label}: duplicate section ID.`);
+    if (meta.id) matched.add(meta.id);
+    const ref = `generic_${meta.id}`;
+    const old =
+      meta.id && current.some((r) => r.sectionId === ref)
+        ? sources.get(ref)
+        : undefined;
+    if (old?.blocks.some((b) => b.type === "guide"))
+      errors.push(`${label}: guide modules cannot be replaced.`);
+    const media: Record<string, number> = {};
+    if (!updating && meta.files)
+      errors.push(
+        `${label}: include the downloaded format marker for an attachment list.`,
+      );
+    const paths = new Set([
+      ...(meta.files ?? []),
+      ...blocks
+        .filter((b) => b.type === "image" || b.type === "download")
+        .map((b) => b.file)
+        .filter((p): p is string => typeof p === "string"),
+    ]);
+    for (const path of paths) {
+      const asset = assets.get(path);
+      const prior =
+        old && existingFiles.find((f) => f.ref === ref && f.path === path);
+      if (asset) used.add(asset.id);
+      if (
+        prior &&
+        (!asset ||
+          prior.digest ===
+            createHash("sha256").update(asset.bytes).digest("hex"))
+      )
+        media[path] = prior.id;
+      else if (asset) {
+        media[path] = -asset.id;
+        storedBytes += asset.bytes.length;
+      } else errors.push(`${label}: missing file ${path}.`);
+    }
     const contentBlocks: Block[] = [];
     const positions: number[] = [];
-    const localFiles = new Set<number>();
+
     for (const [j, block] of blocks.entries()) {
       const problem = (message: string) =>
         errors.push(`${label}, block ${j + 1}: ${message}`);
@@ -179,24 +246,23 @@ export async function review(
       if (block.type === "image" || block.type === "download") {
         const { file, ...rest } = block;
         const asset = typeof file === "string" ? assets.get(file) : null;
+        const prior =
+          old && existingFiles.find((f) => f.ref === ref && f.path === file);
         if (
-          !asset ||
+          typeof file !== "string" ||
+          !Object.hasOwn(media, file) ||
           "fileId" in block ||
-          (block.type === "image" && !asset.mimeType.startsWith("image/"))
+          (block.type === "image" &&
+            !(asset?.mimeType ?? prior?.mime)?.startsWith("image/"))
         ) {
-          problem(
-            "Set file to the exact path of a matching image or download in this ZIP.",
-          );
+          problem("Use the exact path of a matching image or file.");
           continue;
         }
-        used.add(asset.id);
-        if (!localFiles.has(asset.id)) storedBytes += asset.bytes.length;
-        localFiles.add(asset.id);
         candidate = {
           ...rest,
-          fileId: asset.id,
-          ...(block.type === "download" && !rest.label
-            ? { label: asset.filename }
+          fileId: Math.abs(media[file]),
+          ...(!updating && block.type === "download" && !rest.label
+            ? { label: asset?.filename }
             : {}),
         };
       }
@@ -268,11 +334,17 @@ export async function review(
             problem(`No copyable form field called “${m[1]}”.`);
       }
       positions.push(j + 1);
+      if (updating && (b.type === "image" || b.type === "download"))
+        b.fileId = media[String(block.file)];
       contentBlocks.push(b);
     }
     return [
       {
         ...meta,
+        topic: meta.topic ?? "Uploads",
+        noTopic: meta.topic === null,
+        media,
+        matchedId: old?.id,
         contentBlocks,
         positions,
         label,
@@ -289,7 +361,8 @@ export async function review(
   for (const [path, a] of assets)
     if (!used.has(a.id))
       errors.push(`${path}: this file is not referenced by any block.`);
-  for (const s of sections) {
+  for (const [index, s] of sections.entries()) {
+    if (updating && skip.includes(index)) continue;
     const line = (j: number, m: string) =>
       errors.push(`${s.label}, block ${s.positions[j]}: ${m}`);
     s.contentBlocks.forEach((b, j) => {
@@ -308,7 +381,10 @@ export async function review(
       for (const [ref, key] of links) {
         const local = sections.find((x) => x.key === ref),
           existing = sources.get(ref);
-        const blocks = local?.contentBlocks ?? existing?.blocks;
+        const skipped = local && skip.includes(sections.indexOf(local));
+        const blocks = skipped
+          ? sources.get(`generic_${local.matchedId}`)?.blocks
+          : (local?.contentBlocks ?? existing?.blocks);
         if (!blocks) {
           const builtin = getBuiltinConversion(baseSectionId(ref));
           const valid =
@@ -328,6 +404,15 @@ export async function review(
       }
     });
   }
-  return { groups, topics, current, sections, errors, warnings };
+  return {
+    updating,
+    existingFiles,
+    groups,
+    topics,
+    current,
+    sections,
+    errors,
+    warnings,
+  };
 }
 export type Review = Awaited<ReturnType<typeof review>>;

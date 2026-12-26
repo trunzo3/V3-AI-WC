@@ -1,3 +1,5 @@
+import {hash} from "../lib/section-package";
+import {removal} from "../lib/library-removal";
 import { contentBlockSchema, genericCreateSchema, validateFieldKeys, remapBlockSectionLinks } from "../lib/section-content";
 import uploads from "./section-uploads";
 import { participantWork } from "../lib/participant-work";
@@ -616,7 +618,7 @@ router.post("/admin/cohorts/:id/duplicate", requireAdmin, async (req, res) => {
         const [copy] = await tx
           .insert(genericSectionsTable)
           .values({
-            title: g.title,
+            title: g.title,copyOf:g.id,
             contentBlocks: g.contentBlocks,
             goalText: g.goalText,
             sectionType: g.sectionType,
@@ -1476,7 +1478,12 @@ router.get("/admin/generic-sections", requireAdmin, async (_req, res) => {
   res.set("Cache-Control", "no-store");
   const uploads = await db.select({ receipt: sectionUploadsTable.receipt }).from(sectionUploadsTable);
   const uploaded = new Set(uploads.flatMap(({ receipt }) => receipt.sections));
-  res.json({ sections: rows, uploadedIds: rows.filter(r => uploaded.has(r.id)).map(r => r.id) });
+  const fingerprints=await db.execute<{id:number,digest:string}>(sql`select id,md5(storage_path) digest from section_files`);
+  const media=new Map(fingerprints.rows.map(f=>[f.id,f.digest]));
+  const origins=new Map(rows.map(r=>[r.id,r.copyOf]));
+  function root(id:number){while(origins.get(id)&&origins.get(id)!<id)id=origins.get(id)!;return id}
+  const library=rows.map(r=>{const canonical=JSON.stringify([r.goalText,r.badgeLabel,r.sectionType,r.showNotesField,r.includeInWorkbook,r.contentBlocks],(k,v)=>k==='fileId'?media.get(v)??v:v).replace(/generic_(\d+)\b/g,(_,n)=>Number(n)===r.id?'@self':`generic_${root(+n)}`);return {...r,comparison:hash(canonical)}});
+  res.json({ sections: library, uploadedIds: rows.filter(r => uploaded.has(r.id)).map(r => r.id) });
 });
 
 router.post("/admin/generic-sections", requireAdmin, async (req, res) => {
@@ -1495,7 +1502,7 @@ router.post("/admin/generic-sections", requireAdmin, async (req, res) => {
   const [created] = await tx
     .insert(genericSectionsTable)
     .values({
-      title: parsed.data.title,
+      title: parsed.data.title,copyOf:z.number().int().positive().safeParse(req.body.copyOf).data,
       contentBlocks: parsed.data.contentBlocks,
       goalText: parsed.data.goalText ?? null,
       sectionType: parsed.data.sectionType,
@@ -1630,15 +1637,7 @@ router.delete("/admin/generic-sections/:id", requireAdmin, async (req, res) => {
     res.status(400).json({ error: "Invalid id." });
     return;
   }
-  const sectionId = `generic_${id}`;
-  await db.transaction(async (tx) => {
-    await tx
-      .delete(cohortSectionsTable)
-      .where(eq(cohortSectionsTable.sectionId, sectionId));
-    await tx
-      .delete(genericSectionsTable)
-      .where(eq(genericSectionsTable.id, id));
-  });
+  try{await removal([id],undefined,undefined,true)}catch{res.status(409).json({error:'Section missing or in use by a cohort.'});return;}
   res.json({ success: true });
 });
 

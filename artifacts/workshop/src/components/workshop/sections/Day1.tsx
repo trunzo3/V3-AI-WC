@@ -1,3 +1,4 @@
+import {copyText} from "@/lib/copy-text";
 import { useEffect, useMemo, useState } from "react";
 import { SectionHeader, GoalBox, InsightBox, DepthQuote } from "../SectionHeader";
 import { NotesField } from "../NotesField";
@@ -330,16 +331,7 @@ function RicecoInputFields({ sectionId, prefix }: { sectionId: string; prefix: s
     }
     if (lines.length === 0) return;
     const text = lines.join("\n");
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const el = document.createElement("textarea");
-      el.value = text;
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
-    }
+    setCopied(false);if(!await copyText(text))return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
