@@ -23,3 +23,4 @@
 - [Cohort message updates](sprint-cohort-content-rules.md) — preserve the existing home message explicitly when updating the facilitator message.
 - [Guide cohorts](guide-cohorts.md) — imported guide content stays in the ignored package and DB only (public repo); settings.guide is JSON text to keep key order.
 - [Headless clipboard checks](headless-clipboard.md) — puppeteer needs `clipboard-sanitized-write`; `clipboard-write` makes copying fail and looks like an app bug.
+- [Library grouping intent](library-grouping.md) — same-title groups are for display, not inferred ancestry.

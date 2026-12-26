@@ -79,9 +79,9 @@ export function isCohortConverted(cohort: Pick<Cohort, "groupsConvertedAt">): bo
 }
 
 /** Ordered groups for a cohort (real rows when converted, virtual otherwise). */
-export async function getCohortGroups(cohort: CohortLike): Promise<GroupView[]> {
+export async function getCohortGroups(cohort: CohortLike, reader: Pick<typeof db, "select"> = db): Promise<GroupView[]> {
   if (!isCohortConverted(cohort)) return virtualGroupsFromLevels(cohort);
-  const rows = await db
+  const rows = await reader
     .select()
     .from(cohortGroupsTable)
     .where(eq(cohortGroupsTable.cohortId, cohort.id))

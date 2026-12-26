@@ -1,3 +1,4 @@
+import {submissionKeys} from "../lib/submission";
 import { getBuiltinConversion } from "../lib/builtin-conversions";
 import { baseSectionId } from "../lib/sections";
 import { Router, type IRouter } from "express";
@@ -51,6 +52,7 @@ interface SectionResponse {
   questionLabels?: Record<string, string>;
   isGeneric: boolean;
   generic: {
+    submissionKeys: string[];
     contentBlocks: GenericContentBlockResponse[];
     goalText: string | null;
     showNotesField: boolean;
@@ -132,6 +134,7 @@ router.get("/sections", requireParticipant, async (req, res) => {
       type = g.sectionType;
       isGeneric = true;
       generic = {
+        submissionKeys: submissionKeys(cs.sectionId,g.contentBlocks),
         contentBlocks: Array.isArray(g.contentBlocks)
           ? (g.contentBlocks as GenericContentBlockResponse[])
           : [],

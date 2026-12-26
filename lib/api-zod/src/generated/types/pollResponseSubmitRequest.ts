@@ -17,6 +17,8 @@ import type { PollAnswers } from "./pollAnswers";
 
 export interface PollResponseSubmitRequest {
   sectionId: string;
+  /** Identity supplied with the displayed block. Omitted by legacy pages. */
+  submissionKey?: string;
   blockIndex: number;
   answers: PollAnswers;
 }

@@ -1,3 +1,4 @@
+import {families} from "@/lib/library-groups";
 import { useState } from "react";
 import type { AdminGenericSection as Section } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
@@ -13,44 +14,6 @@ import { useToast } from "@/hooks/use-toast";
 import { ChevronRight, ChevronDown } from "lucide-react";
 
 type Row = Section & { comparison?: string };
-export function families(all: Row[]) {
-  const roots = new Map<number, number>(),
-    children = new Map<number, Section[]>();
-  const index = new Map(all.map((s) => [s.id, s]));
-  const name = (s: Row) =>
-    s.title
-      .trim()
-      .replace(/\s*\(copy\)$/i, "")
-      .trim()
-      .toLowerCase();
-  for (const s of [...all].sort((a, b) => a.id - b.id)) {
-    let parent =
-      s.copyOf && index.has(s.copyOf) && s.copyOf < s.id ? s.copyOf : null;
-    if (!parent && !s.copyOf && s.comparison) {
-      const possible = all.filter(
-        (x) =>
-          !x.copyOf &&
-          name(x) === name(s) &&
-          x.comparison === s.comparison &&
-          !/\(copy\)$/i.test(x.title),
-      );
-      if (possible.length === 1 && possible[0].id < s.id)
-        parent = possible[0].id;
-      else if (
-        possible.length === 2 &&
-        possible.every((x) => x.title === s.title) &&
-        s.id === Math.max(...possible.map((x) => x.id))
-      )
-        parent = Math.min(...possible.map((x) => x.id));
-    }
-    if (parent) {
-      const id = roots.get(parent) ?? parent;
-      roots.set(s.id, id);
-      children.set(id, [...(children.get(id) ?? []), s]);
-    }
-  }
-  return { roots, children, index };
-}
 type Removal = {
   items: { id: number; title: string; people: number; links: string[] }[];
   token: string;
@@ -211,7 +174,7 @@ export function useLibraryTools(
         )}
         {parent && (
           <span>
-            Copy ·{" "}
+            {s.copyOf && index.has(s.copyOf) ? "Copy · " : ""}
             {index.get(parent)?.comparison === s.comparison
               ? "Same content"
               : "Different content"}
@@ -229,7 +192,7 @@ export function useLibraryTools(
             }
           >
             {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-            {count} {count === 1 ? "copy" : "copies"}
+            {count + 1} sections
           </button>
         )}
       </div>

@@ -17,6 +17,7 @@ import type { PollAnswers } from "./pollAnswers";
 
 export interface MyPollSubmission {
   sectionId: string;
+  submissionKey?: string;
   blockIndex: number;
   answers: PollAnswers;
   updatedAt: Date;

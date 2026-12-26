@@ -27,8 +27,9 @@ export async function isSectionUnlockedForParticipant(
   participantId: number,
   cohortId: number,
   sectionId: string,
+  reader: Pick<typeof db, "select"> = db,
 ): Promise<boolean> {
-  const [cs] = await db
+  const [cs] = await reader
     .select({
       level: cohortSectionsTable.level,
       groupId: cohortSectionsTable.groupId,
@@ -45,18 +46,18 @@ export async function isSectionUnlockedForParticipant(
     .limit(1);
   if (!cs) return false;
 
-  const [cohort] = await db
+  const [cohort] = await reader
     .select()
     .from(cohortsTable)
     .where(eq(cohortsTable.id, cohortId))
     .limit(1);
   if (!cohort) return false;
 
-  const groups = await getCohortGroups(cohort);
+  const groups = await getCohortGroups(cohort,reader);
   const gid = groupIdForRow(cohort, cs);
   const group = groups.find((g) => g.id === gid);
 
-  const [unlockRow] = await db
+  const [unlockRow] = await reader
     .select({ id: unlockedSectionsTable.id })
     .from(unlockedSectionsTable)
     .where(

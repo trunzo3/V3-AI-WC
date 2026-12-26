@@ -260,6 +260,7 @@ export async function editSection(
   rawBlocks: unknown,
 ) {
   return db.transaction(async (tx) => {
+    await tx.execute(sql`lock table generic_sections in row exclusive mode`);
     const [current] = await tx
       .select()
       .from(sections)

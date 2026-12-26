@@ -46,6 +46,7 @@ function draftFromAnswers(questions: GenericPollQuestion[], answers?: PollAnswer
 export function PollBlock({
   sectionId,
   blockIndex,
+  submissionKey,
   pollName,
   questions,
   buttonLabel,
@@ -55,6 +56,7 @@ export function PollBlock({
 }: {
   sectionId: string;
   blockIndex: number;
+  submissionKey?: string;
   pollName?: string;
   questions: GenericPollQuestion[];
   buttonLabel: string;
@@ -70,7 +72,7 @@ export function PollBlock({
     query: { queryKey: mineKey, staleTime: 60_000 },
   });
   const existing = mine?.submissions.find(
-    (r) => r.sectionId === sectionId && r.blockIndex === blockIndex,
+    (r) => r.sectionId === sectionId && (submissionKey ? r.submissionKey === submissionKey : r.blockIndex === blockIndex),
   );
   const hasSubmitted = Boolean(existing);
   // One-submission-only polls freeze after the first submit: no button,
@@ -90,7 +92,7 @@ export function PollBlock({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existingSig]);
 
-  const resultsParams = { sectionId, blockIndex };
+  const resultsParams = { sectionId, blockIndex: existing?.blockIndex ?? blockIndex };
   const resultsKey = getGetPollResultsQueryKey(resultsParams);
   const resultsQ = useGetPollResults(resultsParams, {
     query: {
@@ -136,18 +138,18 @@ export function PollBlock({
       answers[q.questionKey] = comment ? { choices: d.choices, comment } : { choices: d.choices };
     }
     submit.mutate(
-      { data: { sectionId, blockIndex, answers } },
+      { data: { sectionId, blockIndex, submissionKey, answers } },
       {
         onSuccess: (res) => {
           const saved = res.response;
           queryClient.setQueryData(mineKey, (prev: MyPollSubmissionsResponse | undefined) => {
             const rest = (prev?.submissions ?? []).filter(
-              (r) => !(r.sectionId === sectionId && r.blockIndex === blockIndex),
+              (r) => !(r.sectionId === sectionId && (submissionKey ? r.submissionKey === submissionKey : r.blockIndex === blockIndex)),
             );
             return {
               submissions: [
                 ...rest,
-                { sectionId, blockIndex, answers: saved.answers, updatedAt: saved.updatedAt },
+                { sectionId, submissionKey, blockIndex: saved.blockIndex, answers: saved.answers, updatedAt: saved.updatedAt },
               ],
             };
           });

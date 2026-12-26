@@ -460,6 +460,7 @@ export interface GenericContentBlock {
 }
 
 export type SectionGeneric = {
+  submissionKeys?: string[];
   contentBlocks: GenericContentBlock[];
   goalText: string | null;
   showNotesField: boolean;
@@ -503,6 +504,8 @@ export interface PollAnswers {
 
 export interface PollResponseSubmitRequest {
   sectionId: string;
+  /** Identity supplied with the displayed block. Omitted by legacy pages. */
+  submissionKey?: string;
   blockIndex: number;
   answers: PollAnswers;
 }
@@ -524,6 +527,7 @@ export interface PollResponseSubmitResponse {
 
 export interface MyPollSubmission {
   sectionId: string;
+  submissionKey?: string;
   blockIndex: number;
   answers: PollAnswers;
   updatedAt: string;
@@ -633,6 +637,8 @@ export type FormResponseSubmitRequestIdentifiers = { [key: string]: string };
 
 export interface FormResponseSubmitRequest {
   sectionId: string;
+  /** Identity supplied with the displayed block. Omitted by legacy pages. */
+  submissionKey?: string;
   /** Position of the form block in the section's contentBlocks. */
   blockIndex: number;
   responseText: string;
@@ -661,6 +667,7 @@ export interface FormResponseSubmitResponse {
 
 export interface MyFormSubmission {
   sectionId: string;
+  submissionKey?: string;
   blockIndex: number;
   updatedAt: string;
 }

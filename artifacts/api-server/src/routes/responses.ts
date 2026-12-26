@@ -1,6 +1,7 @@
+import { submissionKeys, submitToBlock } from "../lib/submission";
 import { Router, type IRouter } from "express";
 import { z } from "zod/v4";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   db,
   formResponsesTable,
@@ -14,6 +15,7 @@ import { parseGenericSectionId } from "../lib/sections";
 const router: IRouter = Router();
 
 const submitSchema = z.object({
+  submissionKey: z.string().optional(),
   sectionId: z.string().trim().min(1),
   blockIndex: z.number().int().min(0),
   // Generous cap; assembled prompts are a few KB at most. Prevents a single
@@ -58,14 +60,24 @@ router.get("/responses/mine", requireParticipant, async (req, res) => {
   const { participantId } = getParticipantContext(req);
   const rows = await db
     .select({
+      blocks: genericSectionsTable.contentBlocks,
       sectionId: formResponsesTable.sectionId,
       blockIndex: formResponsesTable.blockIndex,
       updatedAt: formResponsesTable.updatedAt,
     })
     .from(formResponsesTable)
+    .innerJoin(
+      genericSectionsTable,
+      sql`${formResponsesTable.sectionId}='generic_'||${genericSectionsTable.id}`,
+    )
     .where(eq(formResponsesTable.participantId, participantId));
   res.set("Cache-Control", "no-store");
-  res.json({ submissions: rows });
+  res.json({
+    submissions: rows.map(({ blocks, ...r }) => ({
+      ...r,
+      submissionKey: submissionKeys(r.sectionId, blocks)[r.blockIndex],
+    })),
+  });
 });
 
 router.post("/responses", requireParticipant, async (req, res) => {
@@ -77,84 +89,90 @@ router.post("/responses", requireParticipant, async (req, res) => {
     return;
   }
   const { participantId, cohortId } = getParticipantContext(req);
-  const { sectionId, blockIndex, responseText } = parsed.data;
+  const { sectionId, responseText } = parsed.data;
   const submittedIdentifiers = parsed.data.identifiers ?? {};
 
-  // Same unlock rule as notes/files: assigned to cohort, visible, unlocked.
-  const unlocked = await isSectionUnlockedForParticipant(
+  const result = await submitToBlock(
+    "form",
+    parsed.data,
     participantId,
     cohortId,
-    sectionId,
-  );
-  if (!unlocked) {
-    res.status(404).json({ error: "Section not found." });
-    return;
-  }
+    async (tx, block, blockIndex) => {
+      if (!block.collectResponses)
+        return {
+          status: 400,
+          body: { error: "This form does not collect responses." },
+        };
+      if (block.responsesOpen === false) {
+        return {
+          status: 403,
+          body: { error: "Submissions are closed for this form." },
+        };
+      }
+      if (block.oneSubmissionOnly === true) {
+        const [prior] = await tx
+          .select({ id: formResponsesTable.id })
+          .from(formResponsesTable)
+          .where(
+            and(
+              eq(formResponsesTable.participantId, participantId),
+              eq(formResponsesTable.sectionId, sectionId),
+              eq(formResponsesTable.blockIndex, blockIndex),
+            ),
+          )
+          .limit(1);
+        if (prior) {
+          return { status: 409, body: { error: "Already submitted." } };
+        }
+      }
 
-  const found = await findCollectingFormBlock(sectionId, blockIndex);
-  if (!found.ok) {
-    res.status(400).json({
-      error:
-        found.reason === "not-form"
-          ? "That block is not a form."
-          : "This form does not collect responses.",
-    });
-    return;
-  }
-  if (found.block.responsesOpen === false) {
-    res.status(403).json({ error: "Submissions are closed for this form." });
-    return;
-  }
-  if (found.block.oneSubmissionOnly === true) {
-    const [prior] = await db
-      .select({ id: formResponsesTable.id })
-      .from(formResponsesTable)
-      .where(
-        and(
-          eq(formResponsesTable.participantId, participantId),
-          eq(formResponsesTable.sectionId, sectionId),
-          eq(formResponsesTable.blockIndex, blockIndex),
-        ),
-      )
-      .limit(1);
-    if (prior) {
-      res.status(409).json({ error: "Already submitted." });
-      return;
-    }
-  }
+      // Only the labels configured as identifier fields on this form are kept,
+      // in field order, so a client can't inject arbitrary admin-visible
+      // metadata and the stored key order is authoritative.
+      const identifierEntries: Array<[string, string]> = [];
+      for (const f of block.fields) {
+        if (!f.identifier) continue;
+        const v = (submittedIdentifiers[f.label] ?? "").trim();
+        if (v.length > 0) identifierEntries.push([f.label, v]);
+      }
+      const identifiers =
+        identifierEntries.length > 0
+          ? Object.fromEntries(identifierEntries)
+          : null;
 
-  // Only the labels configured as identifier fields on this form are kept,
-  // in field order, so a client can't inject arbitrary admin-visible
-  // metadata and the stored key order is authoritative.
-  const identifierEntries: Array<[string, string]> = [];
-  for (const f of found.block.fields) {
-    if (!f.identifier) continue;
-    const v = (submittedIdentifiers[f.label] ?? "").trim();
-    if (v.length > 0) identifierEntries.push([f.label, v]);
-  }
-  const identifiers =
-    identifierEntries.length > 0 ? Object.fromEntries(identifierEntries) : null;
+      const formName = (block.formName ?? "").trim();
+      const [saved] = await tx
+        .insert(formResponsesTable)
+        .values({
+          cohortId,
+          participantId,
+          sectionId,
+          blockIndex,
+          formName,
+          responseText,
+          identifiers,
+        })
+        .onConflictDoUpdate({
+          target: [
+            formResponsesTable.participantId,
+            formResponsesTable.sectionId,
+            formResponsesTable.blockIndex,
+          ],
+          set: {
+            responseText,
+            formName,
+            cohortId,
+            identifiers,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
 
-  const formName = (found.block.formName ?? "").trim();
-  const [saved] = await db
-    .insert(formResponsesTable)
-    .values({ cohortId, participantId, sectionId, blockIndex, formName, responseText, identifiers })
-    .onConflictDoUpdate({
-      target: [
-        formResponsesTable.participantId,
-        formResponsesTable.sectionId,
-        formResponsesTable.blockIndex,
-      ],
-      set: { responseText, formName, cohortId, identifiers, updatedAt: new Date() },
-    })
-    .returning();
-
-  req.log?.info(
-    { participantId, sectionId, blockIndex, length: responseText.length },
-    "Form response submitted.",
+      return { status: 200, body: { response: saved } };
+    },
   );
   res.set("Cache-Control", "no-store");
-  res.json({ response: saved });
+  res.status(result.status).json(result.body);
 });
 
 export default router;

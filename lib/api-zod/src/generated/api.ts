@@ -278,6 +278,7 @@ export const ListSectionsResponse = zod.object({
       isGeneric: zod.boolean(),
       generic: zod
         .object({
+          submissionKeys: zod.array(zod.string()).optional(),
           contentBlocks: zod.array(
             zod
               .object({
@@ -692,6 +693,12 @@ export const UpsertNoteResponse = zod.object({
  */
 export const SubmitFormResponseBody = zod.object({
   sectionId: zod.string(),
+  submissionKey: zod
+    .string()
+    .optional()
+    .describe(
+      "Identity supplied with the displayed block. Omitted by legacy pages.",
+    ),
   blockIndex: zod
     .number()
     .describe("Position of the form block in the section's contentBlocks."),
@@ -726,6 +733,7 @@ export const ListMyFormSubmissionsResponse = zod.object({
   submissions: zod.array(
     zod.object({
       sectionId: zod.string(),
+      submissionKey: zod.string().optional(),
       blockIndex: zod.number(),
       updatedAt: zod.coerce.date(),
     }),
@@ -739,6 +747,12 @@ export const ListMyFormSubmissionsResponse = zod.object({
  */
 export const SubmitPollResponseBody = zod.object({
   sectionId: zod.string(),
+  submissionKey: zod
+    .string()
+    .optional()
+    .describe(
+      "Identity supplied with the displayed block. Omitted by legacy pages.",
+    ),
   blockIndex: zod.number(),
   answers: zod
     .record(
@@ -779,6 +793,7 @@ export const ListMyPollSubmissionsResponse = zod.object({
   submissions: zod.array(
     zod.object({
       sectionId: zod.string(),
+      submissionKey: zod.string().optional(),
       blockIndex: zod.number(),
       answers: zod
         .record(

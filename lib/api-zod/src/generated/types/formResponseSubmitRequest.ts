@@ -17,6 +17,8 @@ import type { FormResponseSubmitRequestIdentifiers } from "./formResponseSubmitR
 
 export interface FormResponseSubmitRequest {
   sectionId: string;
+  /** Identity supplied with the displayed block. Omitted by legacy pages. */
+  submissionKey?: string;
   /** Position of the form block in the section's contentBlocks. */
   blockIndex: number;
   responseText: string;

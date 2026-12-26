@@ -1788,6 +1788,7 @@ components:
           type: object
           required: [contentBlocks, goalText, showNotesField, badgeLabel]
           properties:
+            submissionKeys: { type: array, items: { type: string } }
             contentBlocks:
               type: array
               items: { $ref: "#/components/schemas/GenericContentBlock" }
@@ -2041,6 +2042,7 @@ components:
       required: [sectionId, blockIndex, answers]
       properties:
         sectionId: { type: string }
+        submissionKey: { type: string, description: Identity supplied with the displayed block. Omitted by legacy pages. }
         blockIndex: { type: integer }
         answers: { $ref: "#/components/schemas/PollAnswers" }
 
@@ -2068,6 +2070,7 @@ components:
       required: [sectionId, blockIndex, answers, updatedAt]
       properties:
         sectionId: { type: string }
+        submissionKey: { type: string }
         blockIndex: { type: integer }
         answers: { $ref: "#/components/schemas/PollAnswers" }
         updatedAt: { type: string, format: date-time }
@@ -2242,6 +2245,7 @@ components:
       required: [sectionId, blockIndex, responseText]
       properties:
         sectionId: { type: string }
+        submissionKey: { type: string, description: Identity supplied with the displayed block. Omitted by legacy pages. }
         blockIndex:
           type: integer
           description: Position of the form block in the section's contentBlocks.
@@ -2280,6 +2284,7 @@ components:
       required: [sectionId, blockIndex, updatedAt]
       properties:
         sectionId: { type: string }
+        submissionKey: { type: string }
         blockIndex: { type: integer }
         updatedAt: { type: string, format: date-time }
 

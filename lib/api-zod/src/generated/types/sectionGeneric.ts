@@ -16,6 +16,7 @@ All participant endpoints require an authenticated session cookie
 import type { GenericContentBlock } from "./genericContentBlock";
 
 export type SectionGeneric = {
+  submissionKeys?: string[];
   contentBlocks: GenericContentBlock[];
   goalText: string | null;
   showNotesField: boolean;

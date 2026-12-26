@@ -16,6 +16,7 @@ All participant endpoints require an authenticated session cookie
 
 export interface MyFormSubmission {
   sectionId: string;
+  submissionKey?: string;
   blockIndex: number;
   updatedAt: Date;
 }

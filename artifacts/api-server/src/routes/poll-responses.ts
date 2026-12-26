@@ -1,6 +1,7 @@
+import { submissionKeys, submitToBlock } from "../lib/submission";
 import { Router, type IRouter } from "express";
 import { z } from "zod/v4";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   db,
   pollResponsesTable,
@@ -37,7 +38,14 @@ export async function findPollBlock(
 export function tallyPoll(
   block: PollBlock,
   answers: PollAnswers[],
-): { total: number; questions: Array<{ questionKey: string; text: string; counts: Array<{ choice: string; count: number }> }> } {
+): {
+  total: number;
+  questions: Array<{
+    questionKey: string;
+    text: string;
+    counts: Array<{ choice: string; count: number }>;
+  }>;
+} {
   return {
     total: answers.length,
     questions: block.questions.map((q) => ({
@@ -45,13 +53,16 @@ export function tallyPoll(
       text: q.text,
       counts: q.choices.map((choice) => ({
         choice,
-        count: answers.filter((a) => (a[q.questionKey]?.choices ?? []).includes(choice)).length,
+        count: answers.filter((a) =>
+          (a[q.questionKey]?.choices ?? []).includes(choice),
+        ).length,
       })),
     })),
   };
 }
 
 const submitSchema = z.object({
+  submissionKey: z.string().optional(),
   sectionId: z.string().trim().min(1),
   blockIndex: z.number().int().min(0),
   answers: z.record(
@@ -74,7 +85,8 @@ export function validatePollAnswers(
 ): { ok: true; answers: PollAnswers } | { ok: false; error: string } {
   const known = new Set(block.questions.map((q) => q.questionKey));
   for (const key of Object.keys(raw)) {
-    if (!known.has(key)) return { ok: false, error: `Unknown question "${key}".` };
+    if (!known.has(key))
+      return { ok: false, error: `Unknown question "${key}".` };
   }
   const out: PollAnswers = {};
   for (const q of block.questions) {
@@ -85,13 +97,16 @@ export function validatePollAnswers(
     }
     const unique = [...new Set(a.choices)];
     for (const c of unique) {
-      if (!q.choices.includes(c)) return { ok: false, error: `"${c}" is not a choice for "${label}".` };
+      if (!q.choices.includes(c))
+        return { ok: false, error: `"${c}" is not a choice for "${label}".` };
     }
     if (q.choiceType === "single" && unique.length !== 1) {
       return { ok: false, error: `Choose exactly one answer for "${label}".` };
     }
     const comment = q.allowComment ? (a.comment ?? "").trim() : "";
-    out[q.questionKey] = comment ? { choices: unique, comment } : { choices: unique };
+    out[q.questionKey] = comment
+      ? { choices: unique, comment }
+      : { choices: unique };
   }
   return { ok: true, answers: out };
 }
@@ -102,15 +117,25 @@ router.get("/poll-responses/mine", requireParticipant, async (req, res) => {
   const { participantId } = getParticipantContext(req);
   const rows = await db
     .select({
+      blocks: genericSectionsTable.contentBlocks,
       sectionId: pollResponsesTable.sectionId,
       blockIndex: pollResponsesTable.blockIndex,
       answers: pollResponsesTable.answers,
       updatedAt: pollResponsesTable.updatedAt,
     })
     .from(pollResponsesTable)
+    .innerJoin(
+      genericSectionsTable,
+      sql`${pollResponsesTable.sectionId}='generic_'||${genericSectionsTable.id}`,
+    )
     .where(eq(pollResponsesTable.participantId, participantId));
   res.set("Cache-Control", "no-store");
-  res.json({ submissions: rows });
+  res.json({
+    submissions: rows.map(({ blocks, ...r }) => ({
+      ...r,
+      submissionKey: submissionKeys(r.sectionId, blocks)[r.blockIndex],
+    })),
+  });
 });
 
 const resultsQuerySchema = z.object({
@@ -128,7 +153,11 @@ router.get("/poll-responses/results", requireParticipant, async (req, res) => {
   }
   const { participantId, cohortId } = getParticipantContext(req);
   const { sectionId, blockIndex } = parsed.data;
-  const unlocked = await isSectionUnlockedForParticipant(participantId, cohortId, sectionId);
+  const unlocked = await isSectionUnlockedForParticipant(
+    participantId,
+    cohortId,
+    sectionId,
+  );
   if (!unlocked) {
     res.status(404).json({ error: "Section not found." });
     return;
@@ -143,7 +172,10 @@ router.get("/poll-responses/results", requireParticipant, async (req, res) => {
     return;
   }
   const rows = await db
-    .select({ participantId: pollResponsesTable.participantId, answers: pollResponsesTable.answers })
+    .select({
+      participantId: pollResponsesTable.participantId,
+      answers: pollResponsesTable.answers,
+    })
     .from(pollResponsesTable)
     .where(
       and(
@@ -157,69 +189,83 @@ router.get("/poll-responses/results", requireParticipant, async (req, res) => {
     return;
   }
   res.set("Cache-Control", "no-store");
-  res.json(tallyPoll(block, rows.map((r) => r.answers)));
+  res.json(
+    tallyPoll(
+      block,
+      rows.map((r) => r.answers),
+    ),
+  );
 });
 
 // POST /api/poll-responses — submit (or resubmit) answers for one poll block.
 router.post("/poll-responses", requireParticipant, async (req, res) => {
   const parsed = submitSchema.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: parsed.error.issues[0]?.message ?? "Invalid poll payload." });
+    res.status(400).json({
+      error: parsed.error.issues[0]?.message ?? "Invalid poll payload.",
+    });
     return;
   }
   const { participantId, cohortId } = getParticipantContext(req);
-  const { sectionId, blockIndex } = parsed.data;
+  const { sectionId } = parsed.data;
 
-  // Same access rule as forms: assigned to cohort, visible, unlocked.
-  const unlocked = await isSectionUnlockedForParticipant(participantId, cohortId, sectionId);
-  if (!unlocked) {
-    res.status(404).json({ error: "Section not found." });
-    return;
-  }
-  const block = await findPollBlock(sectionId, blockIndex);
-  if (!block) {
-    res.status(400).json({ error: "That block is not a poll." });
-    return;
-  }
-  if (block.responsesOpen === false) {
-    res.status(403).json({ error: "Submissions are closed for this poll." });
-    return;
-  }
-  if (block.oneSubmissionOnly === true) {
-    const [prior] = await db
-      .select({ id: pollResponsesTable.id })
-      .from(pollResponsesTable)
-      .where(
-        and(
-          eq(pollResponsesTable.participantId, participantId),
-          eq(pollResponsesTable.sectionId, sectionId),
-          eq(pollResponsesTable.blockIndex, blockIndex),
-        ),
-      )
-      .limit(1);
-    if (prior) {
-      res.status(409).json({ error: "Already submitted." });
-      return;
-    }
-  }
-  const checked = validatePollAnswers(block, parsed.data.answers);
-  if (!checked.ok) {
-    res.status(400).json({ error: checked.error });
-    return;
-  }
+  const result = await submitToBlock(
+    "poll",
+    parsed.data,
+    participantId,
+    cohortId,
+    async (tx, block, blockIndex) => {
+      if (block.responsesOpen === false) {
+        return {
+          status: 403,
+          body: { error: "Submissions are closed for this poll." },
+        };
+      }
+      if (block.oneSubmissionOnly === true) {
+        const [prior] = await tx
+          .select({ id: pollResponsesTable.id })
+          .from(pollResponsesTable)
+          .where(
+            and(
+              eq(pollResponsesTable.participantId, participantId),
+              eq(pollResponsesTable.sectionId, sectionId),
+              eq(pollResponsesTable.blockIndex, blockIndex),
+            ),
+          )
+          .limit(1);
+        if (prior) {
+          return { status: 409, body: { error: "Already submitted." } };
+        }
+      }
+      const checked = validatePollAnswers(block, parsed.data.answers);
+      if (!checked.ok) {
+        return { status: 400, body: { error: checked.error } };
+      }
 
-  const [saved] = await db
-    .insert(pollResponsesTable)
-    .values({ cohortId, participantId, sectionId, blockIndex, answers: checked.answers })
-    .onConflictDoUpdate({
-      target: [pollResponsesTable.participantId, pollResponsesTable.sectionId, pollResponsesTable.blockIndex],
-      set: { answers: checked.answers, cohortId, updatedAt: new Date() },
-    })
-    .returning();
+      const [saved] = await tx
+        .insert(pollResponsesTable)
+        .values({
+          cohortId,
+          participantId,
+          sectionId,
+          blockIndex,
+          answers: checked.answers,
+        })
+        .onConflictDoUpdate({
+          target: [
+            pollResponsesTable.participantId,
+            pollResponsesTable.sectionId,
+            pollResponsesTable.blockIndex,
+          ],
+          set: { answers: checked.answers, cohortId, updatedAt: new Date() },
+        })
+        .returning();
 
-  req.log?.info({ participantId, sectionId, blockIndex }, "Poll response submitted.");
+      return { status: 200, body: { response: saved } };
+    },
+  );
   res.set("Cache-Control", "no-store");
-  res.json({ response: saved });
+  res.status(result.status).json(result.body);
 });
 
 export default router;

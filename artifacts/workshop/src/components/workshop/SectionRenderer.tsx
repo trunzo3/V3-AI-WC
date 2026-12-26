@@ -499,6 +499,7 @@ function ImageBlock({
 function FormBlock({
   sectionId,
   blockIndex,
+  submissionKey,
   fields,
   buttonLabel,
   copyStyle,
@@ -513,6 +514,7 @@ function FormBlock({
 }: {
   sectionId: string;
   blockIndex: number;
+  submissionKey?: string;
   fields: GenericFormField[];
   buttonLabel: string;
   copyStyle: "labeled" | "joined";
@@ -540,7 +542,7 @@ function FormBlock({
     serverLocked ||
     (collectResponses &&
       oneSubmissionOnly &&
-      Boolean(mineForLock?.submissions.some((r) => r.sectionId === sectionId && r.blockIndex === blockIndex)));
+      Boolean(mineForLock?.submissions.some((r) => r.sectionId === sectionId && (submissionKey ? r.submissionKey === submissionKey : r.blockIndex === blockIndex))));
   // Live values, keyed by fieldKey. State (not a ref) so the assembled
   // preview re-renders as the participant types.
   const [values, setValues] = useState<Record<string, string>>({});
@@ -622,7 +624,7 @@ function FormBlock({
         {collectResponses && (
           <SubmitResponseButton
             sectionId={sectionId}
-            blockIndex={blockIndex}
+            blockIndex={blockIndex} submissionKey={submissionKey}
             text={assembled}
             identifiers={identifiers}
             open={responsesOpen}
@@ -721,7 +723,7 @@ function FormBlock({
             {collectResponses && (
               <SubmitResponseButton
                 sectionId={sectionId}
-                blockIndex={blockIndex}
+                blockIndex={blockIndex} submissionKey={submissionKey}
                 text={assembled}
                 identifiers={identifiers}
                 open={responsesOpen}
@@ -752,6 +754,7 @@ const formatSubmittedAt = (iso: string | null | undefined) => {
 function SubmitResponseButton({
   sectionId,
   blockIndex,
+  submissionKey,
   text,
   identifiers,
   open,
@@ -761,6 +764,7 @@ function SubmitResponseButton({
 }: {
   sectionId: string;
   blockIndex: number;
+  submissionKey?: string;
   text: string;
   identifiers: Record<string, string>;
   open: boolean;
@@ -780,7 +784,7 @@ function SubmitResponseButton({
     query: { queryKey: mineKey, staleTime: 60_000 },
   });
   const existing = mine?.submissions.find(
-    (r) => r.sectionId === sectionId && r.blockIndex === blockIndex,
+    (r) => r.sectionId === sectionId && (submissionKey ? r.submissionKey === submissionKey : r.blockIndex === blockIndex),
   );
   const submittedAt = existing?.updatedAt ?? null;
   const hasSubmitted = Boolean(existing);
@@ -791,7 +795,7 @@ function SubmitResponseButton({
       {
         data: {
           sectionId,
-          blockIndex,
+          blockIndex, submissionKey,
           responseText: text,
           ...(Object.keys(identifiers).length > 0 ? { identifiers } : {}),
         },
@@ -802,9 +806,9 @@ function SubmitResponseButton({
           // Update the cached list in place so the status flips immediately.
           queryClient.setQueryData(mineKey, (prev: MyFormSubmissionsResponse | undefined) => {
             const rest = (prev?.submissions ?? []).filter(
-              (r) => !(r.sectionId === sectionId && r.blockIndex === blockIndex),
+              (r) => !(r.sectionId === sectionId && (submissionKey ? r.submissionKey === submissionKey : r.blockIndex === blockIndex)),
             );
-            return { submissions: [...rest, { sectionId, blockIndex, updatedAt: saved.updatedAt }] };
+            return { submissions: [...rest, { sectionId, submissionKey, blockIndex: saved.blockIndex, updatedAt: saved.updatedAt }] };
           });
         },
         onError: (err) => {
@@ -915,7 +919,15 @@ function GenericSectionView({
   section: Section;
   title: string;
 }) {
-  const generic = section.generic;
+  // A background refresh must not replace an in-progress response with the
+  // new occupant of its slot. Navigation remounts the view with fresh data.
+  const [draftLayout, setDraftLayout] = useState<Section["generic"]>();
+  const currentKeys = section.generic?.submissionKeys;
+  const wouldLoseDraft = draftLayout?.submissionKeys?.some(key => key && !currentKeys?.includes(key));
+  const generic = wouldLoseDraft ? draftLayout : section.generic;
+  const protectDraft = () => {
+    if (generic?.submissionKeys?.some(Boolean)) setDraftLayout(generic);
+  };
   const goal = generic?.goalText?.trim();
   const blocks = (generic?.contentBlocks ?? []) as GenericContentBlock[];
   const showNotesField = generic?.showNotesField ?? true;
@@ -928,7 +940,9 @@ function GenericSectionView({
 
   return (
     <LiveValuesProvider sectionId={section.id} slug={generic?.slug}>
-      <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+      <div className="animate-in fade-in slide-in-from-bottom-4 duration-500"
+        onChangeCapture={protectDraft}
+        onClickCapture={e => {if ((e.target as HTMLElement).closest('[data-testid^="poll-"], [data-testid^="submit-response-"]')) protectDraft();}}>
       <SectionHeader
         title={title}
         type={section.type}
@@ -1009,8 +1023,9 @@ function GenericSectionView({
             if (!block.fields || block.fields.length === 0) return null;
             return (
               <FormBlock
-                key={i}
+                key={generic?.submissionKeys?.[i] || i}
                 sectionId={section.id}
+                submissionKey={generic?.submissionKeys?.[i]}
                 blockIndex={i}
                 fields={block.fields}
                 buttonLabel={block.buttonLabel ?? ""}
@@ -1029,8 +1044,9 @@ function GenericSectionView({
             if (!block.questions || block.questions.length === 0) return null;
             return (
               <PollBlock
-                key={i}
+                key={generic?.submissionKeys?.[i] || i}
                 sectionId={section.id}
+                submissionKey={generic?.submissionKeys?.[i]}
                 blockIndex={i}
                 pollName={block.pollName}
                 questions={block.questions}
